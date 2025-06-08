@@ -184,39 +184,73 @@ function estimateAgeFromFace(prediction: any, video: HTMLVideoElement): number {
     // Calculate face size relative to video frame
     const faceRatio = (faceWidth * faceHeight) / (videoWidth * videoHeight);
     
-    // Estimate age based on face size and proportions
-    // Children typically have larger face-to-head ratios and rounder faces
-    // Adults have smaller relative face sizes when at normal viewing distance
+    console.log('🔍 Age estimation data:', {
+      faceWidth,
+      faceHeight,
+      videoWidth,
+      videoHeight,
+      faceRatio,
+      timestamp: new Date().toLocaleTimeString()
+    });
     
+    // Improved age estimation based on face size and proportions
     let estimatedAge: number;
+    let baseAge: number;
     
-    if (faceRatio > 0.15) {
-      // Large face in frame - likely close to camera or child
-      estimatedAge = Math.random() * 12 + 6; // 6-18 years (child/teen)
-    } else if (faceRatio > 0.08) {
-      // Medium face size - likely teenager or young adult
-      estimatedAge = Math.random() * 15 + 15; // 15-30 years
+    if (faceRatio > 0.2) {
+      // Very large face in frame - likely child close to camera
+      baseAge = 8;
+      estimatedAge = baseAge + Math.random() * 6; // 8-14 years
+    } else if (faceRatio > 0.12) {
+      // Large face in frame - likely child/teenager 
+      baseAge = 12;
+      estimatedAge = baseAge + Math.random() * 8; // 12-20 years
+    } else if (faceRatio > 0.06) {
+      // Medium face size - likely young adult
+      baseAge = 20;
+      estimatedAge = baseAge + Math.random() * 15; // 20-35 years
     } else {
       // Smaller face size - likely adult at normal distance
-      estimatedAge = Math.random() * 40 + 25; // 25-65 years
+      baseAge = 30;
+      estimatedAge = baseAge + Math.random() * 30; // 30-60 years
     }
     
-    // Add some facial feature analysis
+    // Add facial feature analysis for better accuracy
     const landmarks = prediction.landmarks;
     if (landmarks && landmarks.length >= 6) {
-      // Analyze eye-to-mouth ratio (children have different proportions)
-      const eyeDistance = Math.abs(Number(landmarks[0][1]) - Number(landmarks[1][1]));
-      const mouthPosition = Number(landmarks[3][1]);
-      const eyeToMouthRatio = Math.abs(mouthPosition - Number(landmarks[0][1])) / eyeDistance;
-      
-      // Children typically have different facial proportions
-      if (eyeToMouthRatio < 2.5) {
-        estimatedAge = Math.max(5, estimatedAge - 10); // Likely younger
+      try {
+        // Analyze eye-to-mouth ratio (children have different proportions)
+        const leftEye = landmarks[0];
+        const rightEye = landmarks[1];
+        const mouth = landmarks[3];
+        
+        const eyeDistance = Math.abs(Number(leftEye[0]) - Number(rightEye[0]));
+        const eyeToMouthDistance = Math.abs(Number(mouth[1]) - Number(leftEye[1]));
+        const eyeToMouthRatio = eyeToMouthDistance / eyeDistance;
+        
+        console.log('👁️ Facial proportions:', {
+          eyeDistance,
+          eyeToMouthDistance,
+          eyeToMouthRatio
+        });
+        
+        // Children typically have rounder faces with different proportions
+        if (eyeToMouthRatio < 0.8) {
+          estimatedAge = Math.max(6, estimatedAge - 8); // Likely younger
+        } else if (eyeToMouthRatio > 1.2) {
+          estimatedAge = estimatedAge + 5; // Likely older
+        }
+      } catch (landmarkError) {
+        console.log('Landmark analysis failed:', landmarkError);
       }
     }
     
-    return Math.round(Math.max(5, Math.min(80, estimatedAge)));
-  } catch {
+    const finalAge = Math.round(Math.max(5, Math.min(75, estimatedAge)));
+    console.log('🎯 Final estimated age:', finalAge);
+    
+    return finalAge;
+  } catch (error) {
+    console.error('Age estimation error:', error);
     // Fallback estimation
     return 25;
   }

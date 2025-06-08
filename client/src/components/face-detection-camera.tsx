@@ -43,7 +43,7 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
     stopDetection
   } = useFaceDetection({
     onFaceDetected: handleFaceDetected,
-    detectionInterval: 2000
+    detectionInterval: 1000
   });
 
   useEffect(() => {
@@ -116,13 +116,29 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
       )}
 
       {isActive && !error && (
-        <div className="space-y-2">
-          <div className="flex items-center space-x-2">
-            <div className={`w-2 h-2 rounded-full ${isDetecting ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
-            <span className="text-xs text-gray-600 dark:text-gray-400">
-              {isDetecting ? 'Detecting faces...' : 'Camera inactive'}
-            </span>
+        <div className="space-y-3">
+          {/* Camera Status */}
+          <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg p-3 border border-green-200 dark:border-green-700">
+            <div className="flex items-center justify-center space-x-3">
+              <div className={`w-4 h-4 rounded-full ${isDetecting ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
+              <span className="text-sm font-medium text-green-700 dark:text-green-300">
+                {isDetecting ? '🎥 Camera Active - Looking for faces...' : '📱 Camera inactive'}
+              </span>
+            </div>
           </div>
+
+          {!detectedAge && isDetecting && (
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-4 border border-yellow-200 dark:border-yellow-600">
+              <div className="text-center">
+                <div className="text-sm font-medium text-yellow-700 dark:text-yellow-300 mb-2">
+                  Position your face in front of the camera
+                </div>
+                <div className="text-xs text-yellow-600 dark:text-yellow-400">
+                  Make sure you're well-lit and looking directly at the camera. Age detection will appear here once a face is detected.
+                </div>
+              </div>
+            </div>
+          )}
 
           {detectedAge && (
             <div className="space-y-4">
