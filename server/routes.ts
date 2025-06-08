@@ -11,6 +11,8 @@ import { z } from "zod";
 const messageRequestSchema = z.object({
   message: z.string(),
   inputType: z.enum(['voice', 'text']),
+  ageGroup: z.enum(['child', 'teenager', 'adult']).optional(),
+  estimatedAge: z.number().optional(),
 });
 
 // Configure multer for file uploads
@@ -79,7 +81,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/conversations/:sessionId/message", async (req, res) => {
     try {
       const { sessionId } = req.params;
-      const { message, inputType } = messageRequestSchema.parse(req.body);
+      const { message, inputType, ageGroup, estimatedAge } = messageRequestSchema.parse(req.body);
 
       // Get or create conversation
       let conversation = await storage.getConversation(sessionId);
@@ -109,8 +111,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           content: msg.content,
         }));
 
-      // Generate AI response
-      const aiResponse = await generateCVRamanResponse(message, conversationHistory);
+      // Generate AI response with age information
+      const aiResponse = await generateCVRamanResponse(message, conversationHistory, ageGroup, estimatedAge);
 
       // Add AI message
       const aiMessage = insertMessageSchema.parse({
@@ -139,9 +141,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No audio files uploaded" });
       }
 
+      const files = req.files as Express.Multer.File[];
       res.json({ 
-        message: `Uploaded ${req.files.length} audio files successfully`,
-        files: req.files.map(file => file.originalname)
+        message: `Uploaded ${files.length} audio files successfully`,
+        files: files.map((file: Express.Multer.File) => file.originalname)
       });
     } catch (error) {
       console.error("Error uploading files:", error);
@@ -163,7 +166,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error setting up voice:", error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: (error as Error).message });
     }
   });
 

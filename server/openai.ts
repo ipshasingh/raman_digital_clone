@@ -37,7 +37,9 @@ Give educational responses that are 3-4 sentences long. Include scientific expla
 
 export async function generateCVRamanResponse(
   userMessage: string,
-  conversationHistory: Array<{ role: 'user' | 'assistant', content: string }>
+  conversationHistory: Array<{ role: 'user' | 'assistant', content: string }>,
+  ageGroup?: 'child' | 'teenager' | 'adult',
+  estimatedAge?: number
 ): Promise<string> {
   try {
     // Validate API key first
@@ -72,8 +74,25 @@ export async function generateCVRamanResponse(
       " (Respond completely in Hindi/हिंदी)" : 
       " (Respond in English)";
     
+    // Add age-appropriate instruction if age group is detected
+    let ageInstruction = "";
+    if (ageGroup) {
+      const ageText = estimatedAge ? ` (${estimatedAge} years old)` : "";
+      switch (ageGroup) {
+        case 'child':
+          ageInstruction = ` Remember: You are speaking to a CHILD${ageText}. Use very simple words, short sentences, and relate to toys, games, and everyday things they see. Be encouraging and full of wonder.`;
+          break;
+        case 'teenager':
+          ageInstruction = ` Remember: You are speaking to a TEENAGER${ageText}. Use moderate complexity, relate to sports, technology, or things they're curious about. Include some scientific terms but explain them clearly.`;
+          break;
+        case 'adult':
+          ageInstruction = ` Remember: You are speaking to an ADULT${ageText}. Use appropriate scientific terminology, provide detailed explanations, and include practical applications.`;
+          break;
+      }
+    }
+    
     // Add current user message
-    conversationContext += `Human: ${userMessage}\nC.V. Raman:${languageInstruction}`;
+    conversationContext += `Human: ${userMessage}\nC.V. Raman:${languageInstruction}${ageInstruction}`;
 
     const result = await model.generateContent(conversationContext);
     const response = await result.response;
