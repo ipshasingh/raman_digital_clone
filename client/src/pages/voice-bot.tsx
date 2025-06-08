@@ -90,6 +90,7 @@ export default function VoiceBot() {
           rate: settings.speechRate,
           pitch: settings.voicePitch,
           language: settings.voiceAccent,
+          useAIVoice: true,
         });
       }
     },

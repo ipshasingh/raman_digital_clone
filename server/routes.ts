@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { generateCVRamanResponse } from "./openai";
+import { generateCVRamanVoice } from "./voice-synthesis";
 import { insertConversationSchema, insertMessageSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -110,6 +111,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error processing message:", error);
       res.status(500).json({ error: "Failed to process message" });
+    }
+  });
+
+  // Generate voice audio for AI response
+  app.post("/api/voice/synthesize", async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      const audioBuffer = await generateCVRamanVoice(text);
+      
+      res.set({
+        'Content-Type': 'audio/mpeg',
+        'Content-Length': audioBuffer.length,
+        'Cache-Control': 'public, max-age=300' // Cache for 5 minutes
+      });
+      
+      res.send(audioBuffer);
+    } catch (error) {
+      console.error("Error generating voice:", error);
+      res.status(500).json({ error: "Failed to generate voice audio" });
     }
   });
 
