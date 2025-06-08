@@ -1,0 +1,139 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { generateCVRamanResponse } from "./openai";
+import { insertConversationSchema, insertMessageSchema } from "@shared/schema";
+import { z } from "zod";
+
+const conversationRequestSchema = z.object({
+  sessionId: z.string(),
+  message: z.string(),
+  inputType: z.enum(['voice', 'text']),
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // Create or get conversation
+  app.post("/api/conversations", async (req, res) => {
+    try {
+      const { sessionId } = req.body;
+      
+      if (!sessionId) {
+        return res.status(400).json({ error: "Session ID is required" });
+      }
+
+      let conversation = await storage.getConversation(sessionId);
+      
+      if (!conversation) {
+        const conversationData = insertConversationSchema.parse({
+          sessionId,
+          messages: [],
+        });
+        conversation = await storage.createConversation(conversationData);
+      }
+
+      res.json(conversation);
+    } catch (error) {
+      console.error("Error creating/getting conversation:", error);
+      res.status(500).json({ error: "Failed to handle conversation" });
+    }
+  });
+
+  // Get conversation messages
+  app.get("/api/conversations/:sessionId/messages", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      
+      const conversation = await storage.getConversation(sessionId);
+      if (!conversation) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
+
+      const messages = await storage.getMessagesByConversation(conversation.id);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ error: "Failed to fetch messages" });
+    }
+  });
+
+  // Send message and get AI response
+  app.post("/api/conversations/:sessionId/message", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { message, inputType } = conversationRequestSchema.parse(req.body);
+
+      // Get or create conversation
+      let conversation = await storage.getConversation(sessionId);
+      if (!conversation) {
+        const conversationData = insertConversationSchema.parse({
+          sessionId,
+          messages: [],
+        });
+        conversation = await storage.createConversation(conversationData);
+      }
+
+      // Add user message
+      const userMessage = insertMessageSchema.parse({
+        conversationId: conversation.id,
+        sender: 'user',
+        content: message,
+        inputType,
+      });
+      await storage.addMessage(userMessage);
+
+      // Get conversation history for context
+      const allMessages = await storage.getMessagesByConversation(conversation.id);
+      const conversationHistory = allMessages
+        .slice(-10) // Keep last 10 messages for context
+        .map(msg => ({
+          role: msg.sender === 'user' ? 'user' as const : 'assistant' as const,
+          content: msg.content,
+        }));
+
+      // Generate AI response
+      const aiResponse = await generateCVRamanResponse(message, conversationHistory);
+
+      // Add AI message
+      const aiMessage = insertMessageSchema.parse({
+        conversationId: conversation.id,
+        sender: 'ai',
+        content: aiResponse,
+        inputType: 'text',
+      });
+      const savedAiMessage = await storage.addMessage(aiMessage);
+
+      res.json({
+        userMessage: userMessage,
+        aiMessage: savedAiMessage,
+      });
+
+    } catch (error) {
+      console.error("Error processing message:", error);
+      res.status(500).json({ error: "Failed to process message" });
+    }
+  });
+
+  // Clear conversation
+  app.delete("/api/conversations/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      
+      // In a real implementation, we would delete the conversation and messages
+      // For now, we'll just create a new conversation with the same sessionId
+      const conversationData = insertConversationSchema.parse({
+        sessionId,
+        messages: [],
+      });
+      const newConversation = await storage.createConversation(conversationData);
+      
+      res.json({ message: "Conversation cleared", conversation: newConversation });
+    } catch (error) {
+      console.error("Error clearing conversation:", error);
+      res.status(500).json({ error: "Failed to clear conversation" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
