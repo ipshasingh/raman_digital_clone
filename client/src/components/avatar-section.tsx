@@ -98,10 +98,7 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status }:
             Your browser does not support the video tag.
           </video>
           
-          {/* Debug indicator */}
-          <div className="absolute top-0 left-0 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
-            {currentVideoState} {!videoReady && '(loading)'}
-          </div>
+
           
           <div className={`absolute -bottom-2 -right-2 w-8 h-8 rounded-full border-4 border-white flex items-center justify-center ${
             isListening ? 'bg-red-500' : isSpeaking ? 'bg-blue-500' : 'bg-[hsl(123,47%,51%)]'

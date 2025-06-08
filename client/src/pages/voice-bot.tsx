@@ -153,57 +153,63 @@ export default function VoiceBot() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-[hsl(207,90%,54%)] rounded-full flex items-center justify-center">
-                <i className="fas fa-atom text-white text-lg"></i>
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-gray-900">C.V. Raman Voice Avatar</h1>
-                <p className="text-sm text-gray-600">Interactive AI Conversation</p>
-              </div>
-            </div>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => setIsSettingsOpen(true)}
-              className="text-gray-500 hover:text-gray-700"
-            >
-              <Settings className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
+      {/* Avatar Only Interface */}
+      <div className="flex flex-col items-center space-y-6">
+        {/* Avatar Section */}
+        <AvatarSection 
+          isListening={isListening}
+          isProcessing={isProcessing || sendMessageMutation.isPending}
+          isSpeaking={isSpeaking}
+          status={getAvatarStatus()}
+        />
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col">
-        <div className="max-w-4xl mx-auto w-full px-4 py-6 flex-1 flex flex-col">
-          
-          {/* Avatar Section */}
-          <AvatarSection 
-            isListening={isListening}
-            isProcessing={isProcessing || sendMessageMutation.isPending}
-            isSpeaking={isSpeaking}
-            status={getAvatarStatus()}
-          />
+        {/* Voice Control Button */}
+        <div className="flex items-center space-x-4">
+          <Button
+            onClick={toggleListening}
+            disabled={!isSupported || isProcessing || sendMessageMutation.isPending}
+            size="lg"
+            className={`${
+              isListening 
+                ? 'bg-red-500 hover:bg-red-600' 
+                : 'bg-blue-500 hover:bg-blue-600'
+            } text-white px-8 py-4 text-lg font-medium`}
+          >
+            {isListening ? (
+              <>
+                <i className="fas fa-stop mr-2"></i>
+                Stop Listening
+              </>
+            ) : (
+              <>
+                <i className="fas fa-microphone mr-2"></i>
+                Start Speaking
+              </>
+            )}
+          </Button>
 
-          {/* Conversation Area */}
-          <ConversationArea 
-            messages={messages}
-            isListening={isListening}
-            isProcessing={isProcessing || sendMessageMutation.isPending}
-            voiceStatusText={getVoiceStatusText()}
-            onVoiceToggle={toggleListening}
-            onClearConversation={() => clearConversationMutation.mutate()}
-            onToggleVoiceOutput={handleToggleVoiceOutput}
-            showVoiceVisualizer={isListening}
-          />
+          {/* Settings Button */}
+          <Button 
+            variant="outline" 
+            size="lg" 
+            onClick={() => setIsSettingsOpen(true)}
+            className="px-4 py-4"
+          >
+            <Settings className="h-5 w-5" />
+          </Button>
         </div>
-      </main>
+
+        {/* Voice Status */}
+        <div className="text-center max-w-md">
+          <p className="text-lg text-gray-700 font-medium">{getVoiceStatusText()}</p>
+          {!isSupported && (
+            <p className="text-sm text-red-600 mt-2">
+              Please use Chrome or Edge for voice recognition
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* Settings Panel */}
       <SettingsPanel 
