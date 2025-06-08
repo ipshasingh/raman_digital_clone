@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useFaceDetection, DetectedFace } from '@/hooks/use-face-detection';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
   const [isActive, setIsActive] = useState(false);
   const [detectedAge, setDetectedAge] = useState<{ group: string; age: number } | null>(null);
   const [justDetected, setJustDetected] = useState(false);
+  const displayVideoRef = useRef<HTMLVideoElement>(null);
   
   const handleFaceDetected = (face: DetectedFace) => {
     const wasEmpty = !detectedAge;
@@ -40,7 +41,9 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
     error,
     initializeModel,
     startDetection,
-    stopDetection
+    stopDetection,
+    videoElement,
+    stream
   } = useFaceDetection({
     onFaceDetected: handleFaceDetected,
     detectionInterval: 1000
@@ -51,6 +54,13 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
       initializeModel();
     }
   }, [isEnabled, initializeModel]);
+
+  // Update display video when stream changes
+  useEffect(() => {
+    if (displayVideoRef.current && stream) {
+      displayVideoRef.current.srcObject = stream;
+    }
+  }, [stream]);
 
   const toggleDetection = async () => {
     if (isDetecting) {
@@ -116,13 +126,54 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
       )}
 
       {isActive && !error && (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          {/* Camera Feed */}
+          {stream && (
+            <div className="relative">
+              <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 text-center">
+                  Live Camera Feed
+                </h4>
+                <div className="flex justify-center">
+                  <div className="relative">
+                    <video
+                      ref={displayVideoRef}
+                      className="w-64 h-48 bg-black rounded-lg object-cover border-2 border-blue-300 dark:border-blue-600"
+                      style={{ transform: 'scaleX(-1)' }} // Mirror the video
+                      autoPlay
+                      muted
+                      playsInline
+                    />
+                    {lastDetectedFace && videoElement && (
+                      <div 
+                        className="absolute border-2 border-green-400 rounded animate-pulse"
+                        style={{
+                          left: `${(lastDetectedFace.boundingBox.topLeft[0] / videoElement.videoWidth) * 256}px`,
+                          top: `${(lastDetectedFace.boundingBox.topLeft[1] / videoElement.videoHeight) * 192}px`,
+                          width: `${((lastDetectedFace.boundingBox.bottomRight[0] - lastDetectedFace.boundingBox.topLeft[0]) / videoElement.videoWidth) * 256}px`,
+                          height: `${((lastDetectedFace.boundingBox.bottomRight[1] - lastDetectedFace.boundingBox.topLeft[1]) / videoElement.videoHeight) * 192}px`
+                        }}
+                      >
+                        <div className="bg-green-400 text-white text-xs px-2 py-1 rounded -mt-6 -ml-1">
+                          Age: {lastDetectedFace.estimatedAge}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="text-xs text-center text-gray-500 dark:text-gray-400 mt-2">
+                  Position yourself in front of the camera for age detection
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Camera Status */}
           <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg p-3 border border-green-200 dark:border-green-700">
             <div className="flex items-center justify-center space-x-3">
               <div className={`w-4 h-4 rounded-full ${isDetecting ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
               <span className="text-sm font-medium text-green-700 dark:text-green-300">
-                {isDetecting ? '🎥 Camera Active - Looking for faces...' : '📱 Camera inactive'}
+                {isDetecting ? 'Camera Active - Looking for faces...' : 'Camera inactive'}
               </span>
             </div>
           </div>

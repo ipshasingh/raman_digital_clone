@@ -169,7 +169,8 @@ export function useFaceDetection({
     initializeModel,
     startDetection,
     stopDetection,
-    videoElement: videoRef.current
+    videoElement: videoRef.current,
+    stream: streamRef.current
   };
 }
 
