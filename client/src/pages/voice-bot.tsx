@@ -163,6 +163,7 @@ export default function VoiceBot() {
           isProcessing={isProcessing || sendMessageMutation.isPending}
           isSpeaking={isSpeaking}
           status={getAvatarStatus()}
+          onStopSpeaking={stopSpeaking}
         />
 
         {/* Voice Control Button */}

@@ -1,5 +1,7 @@
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
+import { Square } from "lucide-react";
 import idleVideo from "@assets/idle_1749346700554.mp4";
 import listeningVideo from "@assets/thinking_1749346700618.mp4";
 import answeringVideo from "@assets/answering_1749346700553.mp4";
@@ -9,9 +11,10 @@ interface AvatarSectionProps {
   isProcessing: boolean;
   isSpeaking: boolean;
   status: string;
+  onStopSpeaking?: () => void;
 }
 
-export function AvatarSection({ isListening, isProcessing, isSpeaking, status }: AvatarSectionProps) {
+export function AvatarSection({ isListening, isProcessing, isSpeaking, status, onStopSpeaking }: AvatarSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [currentVideoState, setCurrentVideoState] = useState<'idle' | 'thinking' | 'speaking'>('idle');
   const [videoReady, setVideoReady] = useState(false);
@@ -114,14 +117,29 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status }:
         <h2 className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-2 font-serif">Professor C.V. Raman</h2>
         <p className="text-gray-600 dark:text-gray-400 mb-4">Nobel Laureate in Physics (1930)</p>
         
-        <Badge variant="secondary" className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-          <div className={`w-2 h-2 rounded-full mr-2 ${
-            isListening ? 'bg-red-500 animate-pulse' :
-            isSpeaking ? 'bg-blue-500 animate-pulse' :
-            'bg-[hsl(123,47%,51%)] animate-pulse'
-          }`}></div>
-          {status}
-        </Badge>
+        <div className="flex flex-col items-center space-y-3">
+          <Badge variant="secondary" className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+            <div className={`w-2 h-2 rounded-full mr-2 ${
+              isListening ? 'bg-red-500 animate-pulse' :
+              isSpeaking ? 'bg-blue-500 animate-pulse' :
+              'bg-[hsl(123,47%,51%)] animate-pulse'
+            }`}></div>
+            {status}
+          </Badge>
+          
+          {/* Stop Speaking Button - Only show when speaking */}
+          {isSpeaking && onStopSpeaking && (
+            <Button
+              onClick={onStopSpeaking}
+              variant="destructive"
+              size="sm"
+              className="bg-red-500 hover:bg-red-600 text-white px-4 py-2"
+            >
+              <Square className="h-4 w-4 mr-2" />
+              Stop Speaking
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
