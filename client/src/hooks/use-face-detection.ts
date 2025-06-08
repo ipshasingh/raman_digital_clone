@@ -56,8 +56,13 @@ export function useFaceDetection({
 
   // Start camera and face detection
   const startDetection = useCallback(async () => {
-    if (!modelRef.current || isDetecting) {
-      console.log('⚠️ Cannot start detection - model not ready or already detecting');
+    if (!modelRef.current) {
+      console.log('⚠️ Cannot start detection - model not ready');
+      return;
+    }
+
+    if (isDetecting) {
+      console.log('⚠️ Detection already running');
       return;
     }
 
@@ -94,15 +99,19 @@ export function useFaceDetection({
           videoRef.current.onloadedmetadata = () => {
             console.log('✅ Video metadata loaded', {
               width: videoRef.current?.videoWidth,
-              height: videoRef.current?.videoHeight
+              height: videoRef.current?.videoHeight,
+              readyState: videoRef.current?.readyState
             });
             resolve(null);
           };
         }
       });
       
+      // Wait a bit more for video to be fully ready
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       setIsDetecting(true);
-      console.log('🎯 Detection started');
+      console.log('🎯 Detection started, setting up detection loop');
       
       // Start detection loop
       const detectFaces = async () => {
@@ -174,10 +183,17 @@ export function useFaceDetection({
       };
       
       // Run detection at intervals
-      detectionIntervalRef.current = setInterval(detectFaces, detectionInterval);
+      console.log('⏰ Setting up detection interval every', detectionInterval, 'ms');
+      detectionIntervalRef.current = setInterval(() => {
+        console.log('⏰ Interval triggered, running detection...');
+        detectFaces();
+      }, detectionInterval);
       
       // Run first detection immediately
-      setTimeout(detectFaces, 500);
+      setTimeout(() => {
+        console.log('⏰ Running initial face detection...');
+        detectFaces();
+      }, 500);
       
     } catch (err) {
       console.error('Failed to start camera:', err);
