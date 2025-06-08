@@ -5,8 +5,7 @@ import { generateCVRamanResponse } from "./openai";
 import { insertConversationSchema, insertMessageSchema } from "@shared/schema";
 import { z } from "zod";
 
-const conversationRequestSchema = z.object({
-  sessionId: z.string(),
+const messageRequestSchema = z.object({
   message: z.string(),
   inputType: z.enum(['voice', 'text']),
 });
@@ -61,7 +60,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/conversations/:sessionId/message", async (req, res) => {
     try {
       const { sessionId } = req.params;
-      const { message, inputType } = conversationRequestSchema.parse(req.body);
+      
+      // Debug logging
+      console.log("Request params:", req.params);
+      console.log("Request body:", req.body);
+      
+      const { message, inputType } = messageRequestSchema.parse(req.body);
 
       // Get or create conversation
       let conversation = await storage.getConversation(sessionId);

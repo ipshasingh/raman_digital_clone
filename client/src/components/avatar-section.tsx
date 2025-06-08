@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import idleVideo from "@assets/idle_1749346700554.mp4";
 import listeningVideo from "@assets/thinking_1749346700618.mp4";
 import answeringVideo from "@assets/answering_1749346700553.mp4";
@@ -13,12 +13,21 @@ interface AvatarSectionProps {
 
 export function AvatarSection({ isListening, isProcessing, isSpeaking, status }: AvatarSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [currentVideoState, setCurrentVideoState] = useState<'idle' | 'thinking' | 'speaking'>('idle');
 
   // Determine which video to show based on state
-  const getVideoSource = () => {
-    if (isSpeaking) return answeringVideo;
-    if (isListening || isProcessing) return listeningVideo;
-    return idleVideo;
+  const getVideoState = (): 'idle' | 'thinking' | 'speaking' => {
+    if (isSpeaking) return 'speaking';
+    if (isListening || isProcessing) return 'thinking';
+    return 'idle';
+  };
+
+  const getVideoSource = (state: 'idle' | 'thinking' | 'speaking') => {
+    switch (state) {
+      case 'speaking': return answeringVideo;
+      case 'thinking': return listeningVideo;
+      default: return idleVideo;
+    }
   };
 
   // Update video source when state changes
@@ -26,22 +35,38 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status }:
     const video = videoRef.current;
     if (!video) return;
 
-    const newSource = getVideoSource();
+    const newState = getVideoState();
     
-    // Only change source if it's different
-    if (video.src !== newSource) {
+    // Only change source if state is different
+    if (currentVideoState !== newState) {
+      setCurrentVideoState(newState);
+      const newSource = getVideoSource(newState);
+      
       video.src = newSource;
       video.load();
       
-      // Auto-play the video
-      const playPromise = video.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(error => {
-          console.log("Video autoplay prevented:", error);
-        });
-      }
+      // Auto-play the video with user interaction fallback
+      const playVideo = async () => {
+        try {
+          await video.play();
+        } catch (error) {
+          // If autoplay fails, try to play on user interaction
+          console.log("Video autoplay prevented, will play on user interaction");
+          
+          const playOnInteraction = () => {
+            video.play().catch(() => {});
+            document.removeEventListener('click', playOnInteraction);
+            document.removeEventListener('touchstart', playOnInteraction);
+          };
+          
+          document.addEventListener('click', playOnInteraction);
+          document.addEventListener('touchstart', playOnInteraction);
+        }
+      };
+      
+      playVideo();
     }
-  }, [isListening, isProcessing, isSpeaking]);
+  }, [isListening, isProcessing, isSpeaking, currentVideoState]);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 mb-6">
@@ -54,7 +79,7 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status }:
             muted
             playsInline
             autoPlay
-            src={getVideoSource()}
+            src={getVideoSource(currentVideoState)}
           >
             Your browser does not support the video tag.
           </video>
