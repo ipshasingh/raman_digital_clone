@@ -36,8 +36,14 @@ export async function generateCVRamanResponse(
       }
     });
     
+    // Detect language and add instruction
+    const isHindi = /[\u0900-\u097F]/.test(userMessage);
+    const languageInstruction = isHindi ? 
+      " (Respond completely in Hindi/हिंदी)" : 
+      " (Respond in English)";
+    
     // Add current user message
-    conversationContext += `Human: ${userMessage}\nC.V. Raman:`;
+    conversationContext += `Human: ${userMessage}\nC.V. Raman:${languageInstruction}`;
 
     const result = await model.generateContent({
       contents: [{ role: "user", parts: [{ text: conversationContext }] }],
