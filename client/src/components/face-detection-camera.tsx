@@ -173,7 +173,7 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
             <div className="flex items-center justify-center space-x-3">
               <div className={`w-4 h-4 rounded-full ${isDetecting ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
               <span className="text-sm font-medium text-green-700 dark:text-green-300">
-                {isDetecting ? 'Camera Active - Looking for faces...' : 'Camera inactive'}
+                {isDetecting ? `🎥 Camera Active - Scanning for faces every ${1}s` : '📱 Camera inactive'}
               </span>
             </div>
           </div>
@@ -236,6 +236,18 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
 
       <div className="text-xs text-gray-500 dark:text-gray-400 mt-2">
         Professor Raman adapts his explanations based on your age
+      </div>
+
+      {/* Debug Information */}
+      <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border">
+        <h5 className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">Detection Status</h5>
+        <div className="space-y-1 text-xs text-gray-500 dark:text-gray-400">
+          <div>Model Initialized: {isInitialized ? '✅ Yes' : '❌ No'}</div>
+          <div>Camera Active: {isDetecting ? '✅ Yes' : '❌ No'}</div>
+          <div>Stream Available: {stream ? '✅ Yes' : '❌ No'}</div>
+          <div>Video Element: {videoElement ? '✅ Ready' : '❌ Not Ready'}</div>
+          {error && <div className="text-red-500">Error: {error}</div>}
+        </div>
       </div>
     </div>
   );

@@ -35,16 +35,20 @@ export function useFaceDetection({
   const initializeModel = useCallback(async () => {
     try {
       setError(null);
+      console.log('🚀 Initializing TensorFlow and BlazeFace model...');
       
       // Initialize TensorFlow backend
       await tf.ready();
+      console.log('✅ TensorFlow backend ready');
       
       // Load BlazeFace model
+      console.log('📦 Loading BlazeFace model...');
       const model = await blazeface.load();
       modelRef.current = model;
+      console.log('✅ BlazeFace model loaded successfully');
       setIsInitialized(true);
     } catch (err) {
-      console.error('Failed to initialize face detection:', err);
+      console.error('❌ Failed to initialize face detection:', err);
       setError('Failed to initialize face detection');
       setIsInitialized(false);
     }
@@ -52,10 +56,14 @@ export function useFaceDetection({
 
   // Start camera and face detection
   const startDetection = useCallback(async () => {
-    if (!modelRef.current || isDetecting) return;
+    if (!modelRef.current || isDetecting) {
+      console.log('⚠️ Cannot start detection - model not ready or already detecting');
+      return;
+    }
 
     try {
       setError(null);
+      console.log('📷 Requesting camera access...');
       
       // Get camera stream
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -65,6 +73,7 @@ export function useFaceDetection({
           facingMode: 'user'
         }
       });
+      console.log('✅ Camera stream obtained');
       
       streamRef.current = stream;
       
@@ -74,26 +83,58 @@ export function useFaceDetection({
         videoRef.current.autoplay = true;
         videoRef.current.muted = true;
         videoRef.current.playsInline = true;
+        console.log('📹 Video element created');
       }
       
       videoRef.current.srcObject = stream;
+      console.log('🔗 Video stream connected to element');
+      
       await new Promise((resolve) => {
         if (videoRef.current) {
-          videoRef.current.onloadedmetadata = resolve;
+          videoRef.current.onloadedmetadata = () => {
+            console.log('✅ Video metadata loaded', {
+              width: videoRef.current?.videoWidth,
+              height: videoRef.current?.videoHeight
+            });
+            resolve(null);
+          };
         }
       });
       
       setIsDetecting(true);
+      console.log('🎯 Detection started');
       
       // Start detection loop
       const detectFaces = async () => {
-        if (!videoRef.current || !modelRef.current || !isDetecting) return;
+        if (!videoRef.current || !modelRef.current) {
+          console.log('⚠️ Detection skipped - video or model not ready');
+          return;
+        }
         
         try {
+          console.log('🔍 Running face detection...');
+          
+          // Check video element state
+          if (videoRef.current.readyState < 2) {
+            console.log('⏳ Video not ready yet, skipping detection');
+            return;
+          }
+          
           const predictions = await modelRef.current.estimateFaces(videoRef.current, false);
+          console.log('📊 Detection results:', { 
+            predictionCount: predictions.length,
+            videoWidth: videoRef.current.videoWidth,
+            videoHeight: videoRef.current.videoHeight,
+            readyState: videoRef.current.readyState
+          });
           
           if (predictions.length > 0) {
             const prediction = predictions[0];
+            console.log('👤 Face found with bounds:', {
+              topLeft: prediction.topLeft,
+              bottomRight: prediction.bottomRight,
+              probability: prediction.probability
+            });
             
             // Estimate age based on facial features and face size
             const estimatedAge = estimateAgeFromFace(prediction, videoRef.current);
@@ -109,8 +150,7 @@ export function useFaceDetection({
               }
             };
             
-            // Console logging for debugging
-            console.log('🎯 Face Detection Result:', {
+            console.log('🎯 Final Face Detection Result:', {
               ageGroup,
               estimatedAge,
               confidence: detectedFace.confidence,
@@ -119,14 +159,25 @@ export function useFaceDetection({
             
             setLastDetectedFace(detectedFace);
             onFaceDetected?.(detectedFace);
+          } else {
+            console.log('❌ No faces detected in current frame');
           }
         } catch (err) {
-          console.error('Face detection error:', err);
+          console.error('❌ Face detection error:', err);
+          if (err instanceof Error) {
+            console.error('Error details:', {
+              message: err.message,
+              stack: err.stack
+            });
+          }
         }
       };
       
       // Run detection at intervals
       detectionIntervalRef.current = setInterval(detectFaces, detectionInterval);
+      
+      // Run first detection immediately
+      setTimeout(detectFaces, 500);
       
     } catch (err) {
       console.error('Failed to start camera:', err);
