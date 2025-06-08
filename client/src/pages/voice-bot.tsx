@@ -193,6 +193,8 @@ export default function VoiceBot() {
           isSpeaking={isSpeaking}
           status={getAvatarStatus()}
           onStopSpeaking={stopSpeaking}
+          detectedAgeGroup={detectedAgeGroup}
+          detectedAge={detectedAge}
         />
 
         {/* Voice Control Button */}

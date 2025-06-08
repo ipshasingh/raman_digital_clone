@@ -12,10 +12,18 @@ interface FaceDetectionCameraProps {
 export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: FaceDetectionCameraProps) {
   const [isActive, setIsActive] = useState(false);
   const [detectedAge, setDetectedAge] = useState<{ group: string; age: number } | null>(null);
+  const [justDetected, setJustDetected] = useState(false);
   
   const handleFaceDetected = (face: DetectedFace) => {
+    const wasEmpty = !detectedAge;
     setDetectedAge({ group: face.ageGroup, age: face.estimatedAge });
     onAgeGroupDetected?.(face.ageGroup, face.estimatedAge);
+    
+    // Trigger animation effect for first detection
+    if (wasEmpty) {
+      setJustDetected(true);
+      setTimeout(() => setJustDetected(false), 2000);
+    }
   };
 
   const {
@@ -108,18 +116,27 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
           </div>
 
           {detectedAge && (
-            <div className="flex items-center space-x-2">
-              {(() => {
-                const display = getAgeGroupDisplay(detectedAge.group);
-                const IconComponent = display.icon;
-                return (
-                  <Badge variant="secondary" className="bg-gray-100 dark:bg-gray-700">
-                    <div className={`w-2 h-2 rounded-full mr-2 ${display.color}`}></div>
-                    <IconComponent className="h-3 w-3 mr-1" />
-                    {display.label} (~{detectedAge.age} years)
-                  </Badge>
-                );
-              })()}
+            <div className="space-y-2">
+              <div className="flex items-center justify-center">
+                {(() => {
+                  const display = getAgeGroupDisplay(detectedAge.group);
+                  const IconComponent = display.icon;
+                  return (
+                    <Badge 
+                      variant="default" 
+                      className={`${display.color} text-white px-4 py-2 text-sm font-medium ${
+                        justDetected ? 'animate-bounce' : ''
+                      }`}
+                    >
+                      <IconComponent className="h-4 w-4 mr-2" />
+                      {display.label} (~{detectedAge.age} years)
+                    </Badge>
+                  );
+                })()}
+              </div>
+              <div className="text-xs text-center text-green-600 dark:text-green-400 font-medium">
+                Age-adapted learning active ✓
+              </div>
             </div>
           )}
         </div>
