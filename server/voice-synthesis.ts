@@ -104,8 +104,9 @@ export async function generateCVRamanVoice(text: string): Promise<Buffer> {
   try {
     const voiceService = new ElevenLabsVoiceSynthesis(apiKey);
     
-    // Use a default ElevenLabs voice ID that should work with any account
-    const cvRamanVoiceId = process.env.CV_RAMAN_VOICE_ID || 'pNInz6obpgDQGcFmaJgB'; // Adam voice
+    // First get available voices to find a valid one
+    const voices = await voiceService.getVoices();
+    const cvRamanVoiceId = process.env.CV_RAMAN_VOICE_ID || voices[0]?.voice_id || 'pNInz6obpgDQGcFmaJgB';
     
     console.log(`Attempting voice synthesis with voice ID: ${cvRamanVoiceId}`);
     
