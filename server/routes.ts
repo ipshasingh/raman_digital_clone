@@ -60,11 +60,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/conversations/:sessionId/message", async (req, res) => {
     try {
       const { sessionId } = req.params;
-      
-      // Debug logging
-      console.log("Request params:", req.params);
-      console.log("Request body:", req.body);
-      
       const { message, inputType } = messageRequestSchema.parse(req.body);
 
       // Get or create conversation
@@ -108,7 +103,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const savedAiMessage = await storage.addMessage(aiMessage);
 
       res.json({
-        userMessage: userMessage,
+        userMessage: await storage.addMessage(userMessage),
         aiMessage: savedAiMessage,
       });
 

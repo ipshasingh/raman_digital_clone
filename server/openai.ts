@@ -39,8 +39,24 @@ export async function generateCVRamanResponse(
     });
 
     return response.choices[0].message.content || "I apologize, but I'm having trouble formulating a response at the moment.";
-  } catch (error) {
+  } catch (error: any) {
     console.error("OpenAI API error:", error);
-    throw new Error("Failed to generate response from C.V. Raman AI");
+    
+    // Handle quota exceeded error with informative message
+    if (error?.status === 429 && error?.code === 'insufficient_quota') {
+      return "I apologize, but it seems the OpenAI API quota has been exceeded. Please check your OpenAI billing and subscription status to continue our conversation about the fascinating world of physics and light scattering.";
+    }
+    
+    // Handle other API errors with informative messages
+    if (error?.status === 401) {
+      return "There appears to be an authentication issue with the OpenAI API. Please verify your API key is valid and has the necessary permissions.";
+    }
+    
+    if (error?.status === 503) {
+      return "The OpenAI service appears to be temporarily unavailable. Please try again in a few moments.";
+    }
+    
+    // Generic fallback message
+    return "I'm experiencing some technical difficulties at the moment. As C.V. Raman would say, 'Ask nature' - and nature sometimes requires patience with our scientific instruments!";
   }
 }
