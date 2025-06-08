@@ -3,12 +3,30 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { generateCVRamanResponse } from "./openai";
 import { generateCVRamanVoice } from "./voice-synthesis";
+import { setupCVRamanVoice, testCVRamanVoice } from "./voice-setup";
+import multer from "multer";
 import { insertConversationSchema, insertMessageSchema } from "@shared/schema";
 import { z } from "zod";
 
 const messageRequestSchema = z.object({
   message: z.string(),
   inputType: z.enum(['voice', 'text']),
+});
+
+// Configure multer for file uploads
+const upload = multer({
+  dest: 'uploads/',
+  limits: {
+    fileSize: 50 * 1024 * 1024, // 50MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /\.(mp3|wav|m4a|flac)$/i;
+    if (allowedTypes.test(file.originalname)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only audio files (mp3, wav, m4a, flac) are allowed'));
+    }
+  }
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -111,6 +129,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error processing message:", error);
       res.status(500).json({ error: "Failed to process message" });
+    }
+  });
+
+  // Upload audio files for voice cloning
+  app.post("/api/voice/upload", upload.array('audioFiles', 10), async (req, res) => {
+    try {
+      if (!req.files || req.files.length === 0) {
+        return res.status(400).json({ error: "No audio files uploaded" });
+      }
+
+      res.json({ 
+        message: `Uploaded ${req.files.length} audio files successfully`,
+        files: req.files.map(file => file.originalname)
+      });
+    } catch (error) {
+      console.error("Error uploading files:", error);
+      res.status(500).json({ error: "Failed to upload audio files" });
+    }
+  });
+
+  // Setup CV Raman voice clone
+  app.post("/api/voice/setup", async (req, res) => {
+    try {
+      const voiceId = await setupCVRamanVoice();
+      
+      // Store the voice ID in environment for future use
+      process.env.CV_RAMAN_VOICE_ID = voiceId;
+      
+      res.json({ 
+        message: "CV Raman voice clone created successfully",
+        voiceId: voiceId
+      });
+    } catch (error) {
+      console.error("Error setting up voice:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Test CV Raman voice
+  app.post("/api/voice/test", async (req, res) => {
+    try {
+      const { text = "Namaste. I am Professor C.V. Raman." } = req.body;
+      const voiceId = process.env.CV_RAMAN_VOICE_ID;
+      
+      if (!voiceId) {
+        return res.status(400).json({ error: "CV Raman voice not set up. Please upload audio files and setup voice first." });
+      }
+
+      const audioBuffer = await testCVRamanVoice(voiceId, text);
+      
+      res.set({
+        'Content-Type': 'audio/mpeg',
+        'Content-Length': audioBuffer.length,
+      });
+      
+      res.send(audioBuffer);
+    } catch (error) {
+      console.error("Error testing voice:", error);
+      res.status(500).json({ error: "Failed to test voice" });
     }
   });
 
