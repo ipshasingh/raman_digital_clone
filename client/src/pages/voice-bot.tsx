@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AvatarSection } from "@/components/avatar-section";
 import { ConversationArea } from "@/components/conversation-area";
 import { SettingsPanel } from "@/components/settings-panel";
+import { FaceDetectionCamera } from "@/components/face-detection-camera";
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
 import { useSpeechSynthesis } from "@/hooks/use-speech-synthesis";
 import { sendMessage, getConversationMessages, createConversation, clearConversation } from "@/lib/voice-api";
@@ -31,6 +32,8 @@ export default function VoiceBot() {
   const [settings, setSettings] = useState<VoiceSettings>(defaultSettings);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [detectedAgeGroup, setDetectedAgeGroup] = useState<'child' | 'teenager' | 'adult' | null>(null);
+  const [detectedAge, setDetectedAge] = useState<number | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -46,6 +49,19 @@ export default function VoiceBot() {
     });
   }, [toast]);
 
+  // Handle age detection
+  const handleAgeDetected = useCallback((ageGroup: 'child' | 'teenager' | 'adult', estimatedAge: number) => {
+    setDetectedAgeGroup(ageGroup);
+    setDetectedAge(estimatedAge);
+    
+    // Show toast notification about age adaptation
+    const ageGroupLabel = ageGroup === 'child' ? 'Child' : ageGroup === 'teenager' ? 'Teenager' : 'Adult';
+    toast({
+      title: "Age-Aware Learning Activated",
+      description: `Professor Raman will adapt explanations for ${ageGroupLabel} (~${estimatedAge} years)`,
+    });
+  }, [toast]);
+
   // Speech recognition
   const handleSpeechResult = useCallback(async (transcript: string) => {
     if (!transcript.trim()) return;
@@ -54,14 +70,16 @@ export default function VoiceBot() {
     try {
       await sendMessageMutation.mutateAsync({
         message: transcript,
-        inputType: 'voice',
+        inputType: 'voice' as const,
+        ageGroup: detectedAgeGroup || undefined,
+        estimatedAge: detectedAge || undefined,
       });
     } catch (error) {
       handleError('Failed to process your message. Please try again.');
     } finally {
       setIsProcessing(false);
     }
-  }, []);
+  }, [detectedAgeGroup, detectedAge]);
 
   const { isListening, toggleListening, isSupported } = useSpeechRecognition({
     onResult: handleSpeechResult,
@@ -77,8 +95,13 @@ export default function VoiceBot() {
   });
 
   const sendMessageMutation = useMutation({
-    mutationFn: ({ message, inputType }: { message: string; inputType: 'voice' | 'text' }) =>
-      sendMessage(sessionId, message, inputType),
+    mutationFn: ({ message, inputType, ageGroup, estimatedAge }: { 
+      message: string; 
+      inputType: 'voice' | 'text';
+      ageGroup?: 'child' | 'teenager' | 'adult';
+      estimatedAge?: number;
+    }) =>
+      sendMessage(sessionId, message, inputType, ageGroup, estimatedAge),
     onSuccess: (data) => {
       queryClient.invalidateQueries({
         queryKey: ['/api/conversations', sessionId, 'messages'],
@@ -157,6 +180,12 @@ export default function VoiceBot() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
       {/* Avatar Only Interface */}
       <div className="flex flex-col items-center space-y-6">
+        {/* Face Detection Component */}
+        <FaceDetectionCamera 
+          onAgeGroupDetected={handleAgeDetected}
+          isEnabled={true}
+        />
+        
         {/* Avatar Section */}
         <AvatarSection 
           isListening={isListening}

@@ -17,11 +17,15 @@ export interface ConversationResponse {
 export async function sendMessage(
   sessionId: string, 
   message: string, 
-  inputType: 'voice' | 'text'
+  inputType: 'voice' | 'text',
+  ageGroup?: 'child' | 'teenager' | 'adult',
+  estimatedAge?: number
 ): Promise<ConversationResponse> {
   const response = await apiRequest('POST', `/api/conversations/${sessionId}/message`, {
     message,
     inputType,
+    ageGroup,
+    estimatedAge,
   });
   
   return response.json();
