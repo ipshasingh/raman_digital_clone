@@ -96,21 +96,29 @@ export class ElevenLabsVoiceSynthesis {
 
 export async function generateCVRamanVoice(text: string): Promise<Buffer> {
   const apiKey = process.env.ELEVENLABS_API_KEY;
-  if (!apiKey) {
+  if (!apiKey || apiKey.trim() === '') {
+    console.error('ElevenLabs API key not configured properly');
     throw new Error('ElevenLabs API key not found');
   }
 
-  const voiceService = new ElevenLabsVoiceSynthesis(apiKey);
-  
-  // Use the provided CV Raman voice ID
-  const cvRamanVoiceId = process.env.CV_RAMAN_VOICE_ID || 'UdRo3XLQD3A6ZnoLm0LO';
-  
-  return await voiceService.synthesizeVoice({
-    text,
-    voiceId: cvRamanVoiceId,
-    stability: 0.6,
-    similarityBoost: 0.8,
-    style: 0.2,
-    useSpeakerBoost: true
-  });
+  try {
+    const voiceService = new ElevenLabsVoiceSynthesis(apiKey);
+    
+    // Use a default ElevenLabs voice ID that should work with any account
+    const cvRamanVoiceId = process.env.CV_RAMAN_VOICE_ID || 'pNInz6obpgDQGcFmaJgB'; // Adam voice
+    
+    console.log(`Attempting voice synthesis with voice ID: ${cvRamanVoiceId}`);
+    
+    return await voiceService.synthesizeVoice({
+      text,
+      voiceId: cvRamanVoiceId,
+      stability: 0.6,
+      similarityBoost: 0.8,
+      style: 0.2,
+      useSpeakerBoost: true
+    });
+  } catch (error: any) {
+    console.error('ElevenLabs voice synthesis error:', error);
+    throw new Error(`Voice synthesis failed: ${error.message}`);
+  }
 }

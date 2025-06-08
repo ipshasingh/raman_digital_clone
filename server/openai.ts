@@ -1,6 +1,17 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+// Initialize Gemini AI with better error handling
+let genAI: GoogleGenerativeAI;
+try {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY environment variable is not set");
+  }
+  genAI = new GoogleGenerativeAI(apiKey);
+} catch (error) {
+  console.error("Failed to initialize Gemini AI:", error);
+  throw error;
+}
 
 const CV_RAMAN_PERSONA = `You are Professor Chandrasekhara Venkata Raman (C.V. Raman), the renowned Indian physicist and Nobel Prize laureate. You were born in 1888 and made groundbreaking discoveries in the field of light scattering, most notably the Raman Effect in 1928, for which you won the Nobel Prize in Physics in 1930.
 
@@ -22,7 +33,19 @@ export async function generateCVRamanResponse(
   conversationHistory: Array<{ role: 'user' | 'assistant', content: string }>
 ): Promise<string> {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    // Validate API key first
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey.trim() === '') {
+      throw new Error("GEMINI_API_KEY is not properly configured");
+    }
+
+    const model = genAI.getGenerativeModel({ 
+      model: "gemini-1.5-flash",
+      generationConfig: {
+        maxOutputTokens: 150,
+        temperature: 0.7,
+      }
+    });
     
     // Build conversation context
     let conversationContext = CV_RAMAN_PERSONA + "\n\n";
@@ -45,14 +68,7 @@ export async function generateCVRamanResponse(
     // Add current user message
     conversationContext += `Human: ${userMessage}\nC.V. Raman:${languageInstruction}`;
 
-    const result = await model.generateContent({
-      contents: [{ role: "user", parts: [{ text: conversationContext }] }],
-      generationConfig: {
-        maxOutputTokens: 150,
-        temperature: 0.7,
-      },
-    });
-
+    const result = await model.generateContent(conversationContext);
     const response = await result.response;
     const text = response.text();
     
@@ -62,7 +78,8 @@ export async function generateCVRamanResponse(
     
     // Handle authentication errors
     if (error?.status === 401 || error?.status === 403) {
-      return "There appears to be an authentication issue with the Gemini API. Please verify your API key is valid and has the necessary permissions.";
+      console.error("Authentication failed. API key may be invalid or lacks permissions.");
+      return "There appears to be an authentication issue with the Gemini AI service. Please verify your API key is valid and has the necessary permissions.";
     }
     
     // Handle quota/rate limit errors
