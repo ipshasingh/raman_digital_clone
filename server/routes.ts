@@ -167,17 +167,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // List available voices
+  app.get("/api/voice/list", async (req, res) => {
+    try {
+      const apiKey = process.env.ELEVENLABS_API_KEY;
+      if (!apiKey) {
+        return res.status(400).json({ error: "ElevenLabs API key not configured" });
+      }
+
+      const voiceService = new ElevenLabsVoiceSynthesis(apiKey);
+      const voices = await voiceService.getVoices();
+      
+      res.json({ voices });
+    } catch (error) {
+      console.error("Error listing voices:", error);
+      res.status(500).json({ error: "Failed to list voices" });
+    }
+  });
+
   // Test CV Raman voice
   app.post("/api/voice/test", async (req, res) => {
     try {
       const { text = "Namaste. I am Professor C.V. Raman." } = req.body;
-      const voiceId = process.env.CV_RAMAN_VOICE_ID;
       
-      if (!voiceId) {
-        return res.status(400).json({ error: "CV Raman voice not set up. Please upload audio files and setup voice first." });
-      }
-
-      const audioBuffer = await testCVRamanVoice(voiceId, text);
+      // Try to generate voice using the main function (which handles fallbacks)
+      const audioBuffer = await generateCVRamanVoice(text);
       
       res.set({
         'Content-Type': 'audio/mpeg',
