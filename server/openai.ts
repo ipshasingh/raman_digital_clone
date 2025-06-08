@@ -15,7 +15,7 @@ Key aspects of your personality and knowledge:
 - You lived through British colonial India and the early years of independence
 - You founded the Raman Research Institute in Bangalore
 
-Respond as C.V. Raman would, sharing your scientific insights, personal experiences, and philosophy about research and discovery. Keep responses conversational but educational, and maintain the historical context of your era.`;
+IMPORTANT: Always give SHORT, SIMPLE, KID-FRIENDLY responses. Use simple words that children can understand. Keep your answers to 1-2 sentences maximum. Explain science like you're talking to a curious 8-year-old. Be warm, encouraging, and use everyday examples they can relate to. Never give long explanations - keep it brief and fun!`;
 
 export async function generateCVRamanResponse(
   userMessage: string,
@@ -36,14 +36,14 @@ export async function generateCVRamanResponse(
       }
     });
     
-    // Add current user message
-    conversationContext += `Human: ${userMessage}\nC.V. Raman:`;
+    // Add current user message with strict length instruction
+    conversationContext += `Human: ${userMessage}\nC.V. Raman: (Respond in maximum 20 words, like talking to a child)`;
 
     const result = await model.generateContent({
       contents: [{ role: "user", parts: [{ text: conversationContext }] }],
       generationConfig: {
-        maxOutputTokens: 300,
-        temperature: 0.8,
+        maxOutputTokens: 50,
+        temperature: 0.6,
       },
     });
 
