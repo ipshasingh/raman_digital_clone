@@ -1,9 +1,6 @@
-import OpenAI from "openai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
-// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
-});
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 const CV_RAMAN_PERSONA = `You are Professor Chandrasekhara Venkata Raman (C.V. Raman), the renowned Indian physicist and Nobel Prize laureate. You were born in 1888 and made groundbreaking discoveries in the field of light scattering, most notably the Raman Effect in 1928, for which you won the Nobel Prize in Physics in 1930.
 
@@ -25,35 +22,51 @@ export async function generateCVRamanResponse(
   conversationHistory: Array<{ role: 'user' | 'assistant', content: string }>
 ): Promise<string> {
   try {
-    const messages = [
-      { role: "system" as const, content: CV_RAMAN_PERSONA },
-      ...conversationHistory,
-      { role: "user" as const, content: userMessage }
-    ];
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    
+    // Build conversation context
+    let conversationContext = CV_RAMAN_PERSONA + "\n\n";
+    
+    // Add conversation history
+    conversationHistory.forEach(msg => {
+      if (msg.role === 'user') {
+        conversationContext += `Human: ${msg.content}\n`;
+      } else {
+        conversationContext += `C.V. Raman: ${msg.content}\n`;
+      }
+    });
+    
+    // Add current user message
+    conversationContext += `Human: ${userMessage}\nC.V. Raman:`;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages,
-      max_tokens: 300,
-      temperature: 0.8,
+    const result = await model.generateContent({
+      contents: [{ role: "user", parts: [{ text: conversationContext }] }],
+      generationConfig: {
+        maxOutputTokens: 300,
+        temperature: 0.8,
+      },
     });
 
-    return response.choices[0].message.content || "I apologize, but I'm having trouble formulating a response at the moment.";
+    const response = await result.response;
+    const text = response.text();
+    
+    return text || "I apologize, but I'm having trouble formulating a response at the moment.";
   } catch (error: any) {
-    console.error("OpenAI API error:", error);
+    console.error("Gemini API error:", error);
     
-    // Handle quota exceeded error with informative message
-    if (error?.status === 429 && error?.code === 'insufficient_quota') {
-      return "I apologize, but it seems the OpenAI API quota has been exceeded. Please check your OpenAI billing and subscription status to continue our conversation about the fascinating world of physics and light scattering.";
+    // Handle authentication errors
+    if (error?.status === 401 || error?.status === 403) {
+      return "There appears to be an authentication issue with the Gemini API. Please verify your API key is valid and has the necessary permissions.";
     }
     
-    // Handle other API errors with informative messages
-    if (error?.status === 401) {
-      return "There appears to be an authentication issue with the OpenAI API. Please verify your API key is valid and has the necessary permissions.";
+    // Handle quota/rate limit errors
+    if (error?.status === 429) {
+      return "I apologize, but it seems we've reached the API rate limit. Please wait a moment before continuing our conversation.";
     }
     
+    // Handle service unavailable
     if (error?.status === 503) {
-      return "The OpenAI service appears to be temporarily unavailable. Please try again in a few moments.";
+      return "The Gemini service appears to be temporarily unavailable. Please try again in a few moments.";
     }
     
     // Generic fallback message
