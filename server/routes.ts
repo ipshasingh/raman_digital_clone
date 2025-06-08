@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { generateCVRamanResponse } from "./openai";
-import { generateCVRamanVoice } from "./voice-synthesis";
+import { generateCVRamanVoice, ElevenLabsVoiceSynthesis } from "./voice-synthesis";
 import { setupCVRamanVoice, testCVRamanVoice } from "./voice-setup";
 import multer from "multer";
 import { insertConversationSchema, insertMessageSchema } from "@shared/schema";

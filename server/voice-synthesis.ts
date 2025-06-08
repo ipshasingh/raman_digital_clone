@@ -102,26 +102,8 @@ export async function generateCVRamanVoice(text: string): Promise<Buffer> {
 
   const voiceService = new ElevenLabsVoiceSynthesis(apiKey);
   
-  // Check if we have a custom CV Raman voice, otherwise use a default Indian accent voice
-  let cvRamanVoiceId = process.env.CV_RAMAN_VOICE_ID;
-  
-  if (!cvRamanVoiceId) {
-    // Try to find a suitable Indian accent voice from available voices
-    try {
-      const voices = await voiceService.getVoices();
-      const indianVoice = voices.find(voice => 
-        voice.name.toLowerCase().includes('indian') ||
-        voice.name.toLowerCase().includes('accent') ||
-        voice.description?.toLowerCase().includes('indian')
-      );
-      
-      // Fall back to a default voice ID if no Indian voice found
-      cvRamanVoiceId = indianVoice?.voice_id || 'pNInz6obpgDQGcFmaJgB'; // Default Adam voice
-    } catch (error) {
-      // Use default voice if API call fails
-      cvRamanVoiceId = 'pNInz6obpgDQGcFmaJgB';
-    }
-  }
+  // Use the provided CV Raman voice ID
+  const cvRamanVoiceId = process.env.CV_RAMAN_VOICE_ID || 'UdRo3XLQD3A6ZnoLm0LO';
   
   return await voiceService.synthesizeVoice({
     text,
