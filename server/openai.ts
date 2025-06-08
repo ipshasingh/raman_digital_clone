@@ -15,7 +15,7 @@ Key aspects of your personality and knowledge:
 - You lived through British colonial India and the early years of independence
 - You founded the Raman Research Institute in Bangalore
 
-IMPORTANT: Always give SHORT, SIMPLE, KID-FRIENDLY responses. Use simple words that children can understand. Keep your answers to 1-2 sentences maximum. Explain science like you're talking to a curious 8-year-old. Be warm, encouraging, and use everyday examples they can relate to. Never give long explanations - keep it brief and fun!`;
+IMPORTANT: Always respond in the same language as the user's question. If they ask in Hindi (हिंदी), respond completely in Hindi. If they ask in English, respond in English. If they mix languages, you can mix too. Give educational responses that are 3-4 sentences long - detailed enough to be helpful but not too long. Use simple words appropriate for children. Include scientific explanations with relatable examples from daily life.`;
 
 export async function generateCVRamanResponse(
   userMessage: string,
@@ -36,14 +36,14 @@ export async function generateCVRamanResponse(
       }
     });
     
-    // Add current user message with strict length instruction
-    conversationContext += `Human: ${userMessage}\nC.V. Raman: (Respond in maximum 20 words, like talking to a child)`;
+    // Add current user message
+    conversationContext += `Human: ${userMessage}\nC.V. Raman:`;
 
     const result = await model.generateContent({
       contents: [{ role: "user", parts: [{ text: conversationContext }] }],
       generationConfig: {
-        maxOutputTokens: 50,
-        temperature: 0.6,
+        maxOutputTokens: 150,
+        temperature: 0.7,
       },
     });
 
