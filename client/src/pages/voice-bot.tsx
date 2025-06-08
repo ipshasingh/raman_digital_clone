@@ -186,6 +186,8 @@ export default function VoiceBot() {
           {/* Avatar Section */}
           <AvatarSection 
             isListening={isListening}
+            isProcessing={isProcessing || sendMessageMutation.isPending}
+            isSpeaking={isSpeaking}
             status={getAvatarStatus()}
           />
 

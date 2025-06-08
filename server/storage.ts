@@ -60,8 +60,9 @@ export class MemStorage implements IStorage {
   async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
     const id = this.currentConversationId++;
     const conversation: Conversation = {
-      ...insertConversation,
       id,
+      sessionId: insertConversation.sessionId,
+      messages: insertConversation.messages || [],
       createdAt: new Date(),
     };
     this.conversations.set(insertConversation.sessionId, conversation);
@@ -83,8 +84,11 @@ export class MemStorage implements IStorage {
   async addMessage(insertMessage: InsertMessage): Promise<Message> {
     const id = this.currentMessageId++;
     const message: Message = {
-      ...insertMessage,
       id,
+      conversationId: insertMessage.conversationId ?? null,
+      sender: insertMessage.sender,
+      content: insertMessage.content,
+      inputType: insertMessage.inputType,
       timestamp: new Date(),
     };
     this.messages.set(id, message);
