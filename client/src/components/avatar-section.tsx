@@ -14,6 +14,7 @@ interface AvatarSectionProps {
 export function AvatarSection({ isListening, isProcessing, isSpeaking, status }: AvatarSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [currentVideoState, setCurrentVideoState] = useState<'idle' | 'thinking' | 'speaking'>('idle');
+  const [videoReady, setVideoReady] = useState(false);
 
   // Determine which video to show based on state
   const getVideoState = (): 'idle' | 'thinking' | 'speaking' => {
@@ -42,29 +43,40 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status }:
       setCurrentVideoState(newState);
       const newSource = getVideoSource(newState);
       
+      // Pause current video before changing source
+      video.pause();
       video.src = newSource;
       video.load();
       
-      // Auto-play the video with user interaction fallback
+      // Force play the video
       const playVideo = async () => {
         try {
+          video.currentTime = 0;
           await video.play();
         } catch (error) {
-          // If autoplay fails, try to play on user interaction
+          // If autoplay fails, force play on next user interaction
           console.log("Video autoplay prevented, will play on user interaction");
           
-          const playOnInteraction = () => {
-            video.play().catch(() => {});
-            document.removeEventListener('click', playOnInteraction);
-            document.removeEventListener('touchstart', playOnInteraction);
+          const playOnInteraction = async () => {
+            try {
+              video.currentTime = 0;
+              await video.play();
+              document.removeEventListener('click', playOnInteraction);
+              document.removeEventListener('touchstart', playOnInteraction);
+              document.removeEventListener('keydown', playOnInteraction);
+            } catch (err) {
+              console.log("Failed to play video:", err);
+            }
           };
           
           document.addEventListener('click', playOnInteraction);
           document.addEventListener('touchstart', playOnInteraction);
+          document.addEventListener('keydown', playOnInteraction);
         }
       };
       
-      playVideo();
+      // Small delay to ensure video is loaded
+      setTimeout(playVideo, 100);
     }
   }, [isListening, isProcessing, isSpeaking, currentVideoState]);
 
@@ -80,9 +92,16 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status }:
             playsInline
             autoPlay
             src={getVideoSource(currentVideoState)}
+            onLoadedData={() => setVideoReady(true)}
+            onError={() => setVideoReady(false)}
           >
             Your browser does not support the video tag.
           </video>
+          
+          {/* Debug indicator */}
+          <div className="absolute top-0 left-0 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
+            {currentVideoState} {!videoReady && '(loading)'}
+          </div>
           
           <div className={`absolute -bottom-2 -right-2 w-8 h-8 rounded-full border-4 border-white flex items-center justify-center ${
             isListening ? 'bg-red-500' : isSpeaking ? 'bg-blue-500' : 'bg-[hsl(123,47%,51%)]'
