@@ -16,6 +16,13 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
   
   const handleFaceDetected = (face: DetectedFace) => {
     const wasEmpty = !detectedAge;
+    console.log('📸 Face Detection Camera - Age detected:', {
+      ageGroup: face.ageGroup,
+      estimatedAge: face.estimatedAge,
+      confidence: face.confidence,
+      timestamp: new Date().toLocaleTimeString()
+    });
+    
     setDetectedAge({ group: face.ageGroup, age: face.estimatedAge });
     onAgeGroupDetected?.(face.ageGroup, face.estimatedAge);
     
@@ -47,10 +54,12 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
 
   const toggleDetection = async () => {
     if (isDetecting) {
+      console.log('🛑 Stopping face detection...');
       stopDetection();
       setIsActive(false);
       setDetectedAge(null);
     } else {
+      console.log('🚀 Starting face detection...');
       await startDetection();
       setIsActive(true);
     }
@@ -68,27 +77,27 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
   if (!isEnabled) return null;
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 mb-4">
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 mb-4 border-2 border-blue-200 dark:border-blue-700">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-          Age-Aware Learning
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          🎯 Age Detection System
         </h3>
         <Button
           onClick={toggleDetection}
           disabled={!isInitialized}
           variant={isActive ? "destructive" : "default"}
-          size="sm"
-          className="px-3 py-1"
+          size="default"
+          className="px-4 py-2"
         >
           {isActive ? (
             <>
-              <CameraOff className="h-4 w-4 mr-1" />
-              Stop
+              <CameraOff className="h-4 w-4 mr-2" />
+              Stop Camera
             </>
           ) : (
             <>
-              <Camera className="h-4 w-4 mr-1" />
-              Start
+              <Camera className="h-4 w-4 mr-2" />
+              Start Camera
             </>
           )}
         </Button>
@@ -116,26 +125,42 @@ export function FaceDetectionCamera({ onAgeGroupDetected, isEnabled = true }: Fa
           </div>
 
           {detectedAge && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-center">
-                {(() => {
-                  const display = getAgeGroupDisplay(detectedAge.group);
-                  const IconComponent = display.icon;
-                  return (
-                    <Badge 
-                      variant="default" 
-                      className={`${display.color} text-white px-4 py-2 text-sm font-medium ${
-                        justDetected ? 'animate-bounce' : ''
-                      }`}
-                    >
-                      <IconComponent className="h-4 w-4 mr-2" />
-                      {display.label} (~{detectedAge.age} years)
-                    </Badge>
-                  );
-                })()}
+            <div className="space-y-4">
+              {/* Large Age Display */}
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 rounded-xl p-6 border-2 border-blue-200 dark:border-blue-600">
+                <div className="text-center">
+                  <div className="text-4xl font-bold text-blue-600 dark:text-blue-400 mb-2">
+                    {detectedAge.age}
+                  </div>
+                  <div className="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                    Years Old
+                  </div>
+                  {(() => {
+                    const display = getAgeGroupDisplay(detectedAge.group);
+                    const IconComponent = display.icon;
+                    return (
+                      <Badge 
+                        variant="default" 
+                        className={`${display.color} text-white px-6 py-3 text-lg font-bold ${
+                          justDetected ? 'animate-pulse' : ''
+                        }`}
+                      >
+                        <IconComponent className="h-5 w-5 mr-2" />
+                        {display.label.toUpperCase()} MODE
+                      </Badge>
+                    );
+                  })()}
+                </div>
               </div>
-              <div className="text-xs text-center text-green-600 dark:text-green-400 font-medium">
-                Age-adapted learning active ✓
+              
+              {/* Status Indicator */}
+              <div className="text-center">
+                <div className="inline-flex items-center px-4 py-2 bg-green-100 dark:bg-green-900/30 rounded-full">
+                  <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse mr-2"></div>
+                  <span className="text-sm font-medium text-green-700 dark:text-green-300">
+                    Professor Raman will adapt explanations for this age group
+                  </span>
+                </div>
               </div>
             </div>
           )}

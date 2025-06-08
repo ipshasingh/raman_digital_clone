@@ -109,6 +109,14 @@ export function useFaceDetection({
               }
             };
             
+            // Console logging for debugging
+            console.log('🎯 Face Detection Result:', {
+              ageGroup,
+              estimatedAge,
+              confidence: detectedFace.confidence,
+              timestamp: new Date().toLocaleTimeString()
+            });
+            
             setLastDetectedFace(detectedFace);
             onFaceDetected?.(detectedFace);
           }
