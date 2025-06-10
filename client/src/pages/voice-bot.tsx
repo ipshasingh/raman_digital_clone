@@ -232,8 +232,11 @@ export default function VoiceBot() {
           </div>
         </div>
 
-        {/* Chat Area */}
-        <div className="flex-1 p-4 max-w-4xl mx-auto w-full">
+        {/* Spacer to push chat to bottom */}
+        <div className="flex-1"></div>
+
+        {/* Chat Area - Bottom positioned */}
+        <div className="p-4 max-w-4xl mx-auto w-full">
           <ConversationArea 
             messages={messages}
             isListening={isListening}
