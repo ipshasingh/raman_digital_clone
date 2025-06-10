@@ -62,93 +62,76 @@ export function ConversationArea({
   );
 
   return (
-    <div className="bg-white/60 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 flex flex-col max-h-[40vh]">
-      {/* Compact Header */}
-      <div className="px-4 py-2 border-b border-white/20">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium text-gray-900 drop-shadow-sm">Recent Conversation</h3>
-          <div className="flex items-center space-x-1">
-            <Button variant="ghost" size="sm" onClick={onClearConversation} className="hover:bg-white/40 text-gray-700 h-6 w-6 p-0">
-              <Trash2 className="h-3 w-3" />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Messages Container */}
-      <ScrollArea className="flex-1 p-3">
-        <div className="space-y-2">
-          {/* Show only recent messages with fade effect */}
-          {messages.slice(-4).map((message, index, visibleMessages) => {
-            const isLatest = index === visibleMessages.length - 1;
-            const isPenultimate = index === visibleMessages.length - 2;
-            const opacity = isLatest ? 1 : isPenultimate ? 0.7 : 0.4;
-            
-            return (
-              <div 
-                key={message.id} 
-                className={`flex items-start space-x-2 transition-opacity duration-300 ${message.sender === 'user' ? 'justify-end' : ''}`}
-                style={{ opacity }}
-              >
-                {message.sender === 'ai' && (
-                  <div className="w-6 h-6 bg-[hsl(207,90%,54%)] rounded-full flex items-center justify-center flex-shrink-0">
-                    <i className="fas fa-atom text-white text-xs"></i>
-                  </div>
-                )}
-                
-                <div className={`${message.sender === 'user' ? 'max-w-xs' : 'max-w-sm'}`}>
-                  <div className={`rounded-xl px-3 py-2 shadow-sm border text-sm ${
-                    message.sender === 'user' 
-                      ? 'bg-[hsl(207,90%,54%)] text-white border-white/20' 
-                      : 'bg-white/85 backdrop-blur-sm text-gray-900 border-white/40'
-                  }`}>
-                    <p className={`${message.sender === 'ai' ? 'font-serif' : ''} ${
-                      message.sender === 'ai' ? 'drop-shadow-sm' : ''
-                    }`}>{message.content}</p>
-                  </div>
-                  {isLatest && (
-                    <div className={`flex items-center mt-1 text-xs text-gray-600 ${message.sender === 'user' ? 'justify-end' : ''}`}>
-                      {message.inputType === 'voice' ? (
-                        <Mic className="h-2 w-2 mr-1" />
-                      ) : (
-                        <Volume2 className="h-2 w-2 mr-1" />
-                      )}
-                      <span>{formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}</span>
-                    </div>
-                  )}
+    <div className="max-h-[40vh] p-3">
+      <div className="space-y-2">
+        {/* Show only recent messages with fade effect */}
+        {messages.slice(-4).map((message, index, visibleMessages) => {
+          const isLatest = index === visibleMessages.length - 1;
+          const isPenultimate = index === visibleMessages.length - 2;
+          const opacity = isLatest ? 1 : isPenultimate ? 0.7 : 0.4;
+          
+          return (
+            <div 
+              key={message.id} 
+              className={`flex items-start space-x-2 transition-opacity duration-300 ${message.sender === 'user' ? 'justify-end' : ''}`}
+              style={{ opacity }}
+            >
+              {message.sender === 'ai' && (
+                <div className="w-6 h-6 bg-[hsl(207,90%,54%)] rounded-full flex items-center justify-center flex-shrink-0">
+                  <i className="fas fa-atom text-white text-xs"></i>
                 </div>
-
-                {message.sender === 'user' && (
-                  <div className="w-6 h-6 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
-                    <User className="h-3 w-3 text-gray-600" />
+              )}
+              
+              <div className={`${message.sender === 'user' ? 'max-w-xs' : 'max-w-sm'}`}>
+                <div className={`rounded-xl px-3 py-2 shadow-sm border text-sm ${
+                  message.sender === 'user' 
+                    ? 'bg-[hsl(207,90%,54%)] text-white border-white/20' 
+                    : 'bg-white/85 backdrop-blur-sm text-gray-900 border-white/40'
+                }`}>
+                  <p className={`${message.sender === 'ai' ? 'font-serif' : ''} ${
+                    message.sender === 'ai' ? 'drop-shadow-sm' : ''
+                  }`}>{message.content}</p>
+                </div>
+                {isLatest && (
+                  <div className={`flex items-center mt-1 text-xs text-gray-600 ${message.sender === 'user' ? 'justify-end' : ''}`}>
+                    {message.inputType === 'voice' ? (
+                      <Mic className="h-2 w-2 mr-1" />
+                    ) : (
+                      <Volume2 className="h-2 w-2 mr-1" />
+                    )}
+                    <span>{formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}</span>
                   </div>
                 )}
               </div>
-            );
-          })}
 
-          {/* Show welcome message only if no messages */}
-          {messages.length === 0 && (
-            <div className="flex items-start space-x-2">
-              <div className="w-6 h-6 bg-[hsl(207,90%,54%)] rounded-full flex items-center justify-center flex-shrink-0">
-                <i className="fas fa-atom text-white text-xs"></i>
-              </div>
-              <div className="max-w-sm">
-                <div className="bg-white/85 backdrop-blur-sm rounded-xl px-3 py-2 shadow-sm border border-white/40 text-sm">
-                  <p className="text-gray-900 font-serif italic drop-shadow-sm">
-                    "Namaste! I am C.V. Raman. Ask me about physics, light scattering, or the Raman Effect."
-                  </p>
+              {message.sender === 'user' && (
+                <div className="w-6 h-6 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
+                  <User className="h-3 w-3 text-gray-600" />
                 </div>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Show welcome message only if no messages */}
+        {messages.length === 0 && (
+          <div className="flex items-start space-x-2">
+            <div className="w-6 h-6 bg-[hsl(207,90%,54%)] rounded-full flex items-center justify-center flex-shrink-0">
+              <i className="fas fa-atom text-white text-xs"></i>
+            </div>
+            <div className="max-w-sm">
+              <div className="bg-white/85 backdrop-blur-sm rounded-xl px-3 py-2 shadow-sm border border-white/40 text-sm">
+                <p className="text-gray-900 font-serif italic drop-shadow-sm">
+                  "Namaste! I am C.V. Raman. Ask me about physics, light scattering, or the Raman Effect."
+                </p>
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Typing Indicator */}
-          {isProcessing && <TypingIndicator />}
-        </div>
-      </ScrollArea>
-
-
+        {/* Typing Indicator */}
+        {isProcessing && <TypingIndicator />}
+      </div>
     </div>
   );
 }

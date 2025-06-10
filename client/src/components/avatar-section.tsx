@@ -37,7 +37,7 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status, o
     }
   };
 
-  // Update video source when state changes
+  // Update video source when state changes with smoother transitions
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -49,40 +49,46 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status, o
       setCurrentVideoState(newState);
       const newSource = getVideoSource(newState);
       
-      // Pause current video before changing source
-      video.pause();
-      video.src = newSource;
-      video.load();
+      // Smoother transition with fade effect
+      video.style.transition = 'opacity 0.3s ease-in-out';
+      video.style.opacity = '0.7';
       
-      // Force play the video
-      const playVideo = async () => {
-        try {
-          video.currentTime = 0;
-          await video.play();
-        } catch (error) {
-          // If autoplay fails, force play on next user interaction
-          console.log("Video autoplay prevented, will play on user interaction");
-          
-          const playOnInteraction = async () => {
-            try {
-              video.currentTime = 0;
-              await video.play();
-              document.removeEventListener('click', playOnInteraction);
-              document.removeEventListener('touchstart', playOnInteraction);
-              document.removeEventListener('keydown', playOnInteraction);
-            } catch (err) {
-              console.log("Failed to play video:", err);
-            }
-          };
-          
-          document.addEventListener('click', playOnInteraction);
-          document.addEventListener('touchstart', playOnInteraction);
-          document.addEventListener('keydown', playOnInteraction);
-        }
-      };
-      
-      // Small delay to ensure video is loaded
-      setTimeout(playVideo, 100);
+      // Change source after slight fade
+      setTimeout(() => {
+        video.pause();
+        video.src = newSource;
+        video.load();
+        
+        // Restore opacity and play
+        const playVideo = async () => {
+          try {
+            video.currentTime = 0;
+            video.style.opacity = '1';
+            await video.play();
+          } catch (error) {
+            console.log("Video autoplay prevented, will play on user interaction");
+            
+            const playOnInteraction = async () => {
+              try {
+                video.currentTime = 0;
+                video.style.opacity = '1';
+                await video.play();
+                document.removeEventListener('click', playOnInteraction);
+                document.removeEventListener('touchstart', playOnInteraction);
+                document.removeEventListener('keydown', playOnInteraction);
+              } catch (err) {
+                console.log("Failed to play video:", err);
+              }
+            };
+            
+            document.addEventListener('click', playOnInteraction);
+            document.addEventListener('touchstart', playOnInteraction);
+            document.addEventListener('keydown', playOnInteraction);
+          }
+        };
+        
+        setTimeout(playVideo, 50);
+      }, 150);
     }
   }, [isListening, isProcessing, isSpeaking, currentVideoState]);
 
