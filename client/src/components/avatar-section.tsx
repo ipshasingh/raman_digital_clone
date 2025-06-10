@@ -14,9 +14,10 @@ interface AvatarSectionProps {
   onStopSpeaking?: () => void;
   detectedAgeGroup?: 'child' | 'teenager' | 'adult' | null;
   detectedAge?: number | null;
+  isBackground?: boolean;
 }
 
-export function AvatarSection({ isListening, isProcessing, isSpeaking, status, onStopSpeaking, detectedAgeGroup, detectedAge }: AvatarSectionProps) {
+export function AvatarSection({ isListening, isProcessing, isSpeaking, status, onStopSpeaking, detectedAgeGroup, detectedAge, isBackground = false }: AvatarSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [currentVideoState, setCurrentVideoState] = useState<'idle' | 'thinking' | 'speaking'>('idle');
   const [videoReady, setVideoReady] = useState(false);
@@ -84,6 +85,29 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status, o
       setTimeout(playVideo, 100);
     }
   }, [isListening, isProcessing, isSpeaking, currentVideoState]);
+
+  if (isBackground) {
+    return (
+      <div className="w-full h-full flex items-center justify-center relative">
+        <video
+          ref={videoRef}
+          className="w-full h-full object-cover"
+          loop
+          muted
+          playsInline
+          autoPlay
+          src={getVideoSource(currentVideoState)}
+          onLoadedData={() => setVideoReady(true)}
+          onError={() => setVideoReady(false)}
+        >
+          Your browser does not support the video tag.
+        </video>
+        
+        {/* Subtle overlay to improve text readability */}
+        <div className="absolute inset-0 bg-black/10"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 mb-6">

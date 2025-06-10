@@ -13,6 +13,7 @@ interface ConversationAreaProps {
   onClearConversation: () => void;
   onToggleVoiceOutput: () => void;
   showVoiceVisualizer: boolean;
+  isSupported?: boolean;
 }
 
 export function ConversationArea({
@@ -24,6 +25,7 @@ export function ConversationArea({
   onClearConversation,
   onToggleVoiceOutput,
   showVoiceVisualizer,
+  isSupported = true,
 }: ConversationAreaProps) {
   
   const VoiceVisualizer = () => (
@@ -60,16 +62,16 @@ export function ConversationArea({
   );
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg flex-1 flex flex-col min-h-0">
+    <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-lg flex-1 flex flex-col min-h-0 max-h-[70vh]">
       {/* Conversation Header */}
-      <div className="px-6 py-4 border-b border-gray-200">
+      <div className="px-6 py-4 border-b border-gray-200/50">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">Conversation</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Conversation with Professor Raman</h3>
           <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm" onClick={onClearConversation}>
+            <Button variant="ghost" size="sm" onClick={onClearConversation} className="hover:bg-white/50">
               <Trash2 className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" className="hover:bg-white/50">
               <Download className="h-4 w-4" />
             </Button>
           </div>

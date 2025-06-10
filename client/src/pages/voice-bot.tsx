@@ -177,16 +177,9 @@ export default function VoiceBot() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
-      {/* Avatar Only Interface */}
-      <div className="flex flex-col items-center space-y-6">
-        {/* Face Detection Component */}
-        <FaceDetectionCamera 
-          onAgeGroupDetected={handleAgeDetected}
-          isEnabled={true}
-        />
-        
-        {/* Avatar Section */}
+    <div className="min-h-screen relative overflow-hidden">
+      {/* Background Avatar Video */}
+      <div className="absolute inset-0 z-0">
         <AvatarSection 
           isListening={isListening}
           isProcessing={isProcessing || sendMessageMutation.isPending}
@@ -195,53 +188,126 @@ export default function VoiceBot() {
           onStopSpeaking={stopSpeaking}
           detectedAgeGroup={detectedAgeGroup}
           detectedAge={detectedAge}
+          isBackground={true}
         />
+      </div>
 
-        {/* Voice Control Button */}
-        <div className="flex items-center space-x-4">
-          <Button
-            onClick={toggleListening}
-            disabled={!isSupported || isProcessing || sendMessageMutation.isPending}
-            size="lg"
-            className={`${
-              isListening 
-                ? 'bg-red-500 hover:bg-red-600' 
-                : 'bg-blue-500 hover:bg-blue-600'
-            } text-white px-8 py-4 text-lg font-medium`}
-          >
-            {isListening ? (
-              <>
-                <i className="fas fa-stop mr-2"></i>
-                Stop Listening
-              </>
-            ) : (
-              <>
-                <i className="fas fa-microphone mr-2"></i>
-                Start Speaking
-              </>
-            )}
-          </Button>
-
-          {/* Settings Button */}
-          <Button 
-            variant="outline" 
-            size="lg" 
-            onClick={() => setIsSettingsOpen(true)}
-            className="px-4 py-4"
-          >
-            <Settings className="h-5 w-5" />
-          </Button>
+      {/* Overlay Content */}
+      <div className="relative z-10 min-h-screen flex flex-col">
+        {/* Top Bar */}
+        <div className="p-4 bg-black/20 backdrop-blur-sm">
+          <div className="flex items-center justify-between max-w-7xl mx-auto">
+            <div className="text-white">
+              <h1 className="text-xl font-bold font-serif">Professor C.V. Raman</h1>
+              <p className="text-sm text-white/80">Nobel Laureate in Physics (1930)</p>
+            </div>
+            <div className="flex items-center space-x-3">
+              {/* Age Detection Display */}
+              {detectedAgeGroup && detectedAge && (
+                <div className="bg-white/10 backdrop-blur-sm rounded-lg px-3 py-2 border border-white/20">
+                  <div className="flex items-center space-x-2">
+                    <div className={`w-2 h-2 rounded-full ${
+                      detectedAgeGroup === 'child' ? 'bg-green-400' :
+                      detectedAgeGroup === 'teenager' ? 'bg-blue-400' : 'bg-purple-400'
+                    } animate-pulse`}></div>
+                    <span className="text-xs font-medium text-white">
+                      {detectedAgeGroup === 'child' ? 'Child Mode' :
+                       detectedAgeGroup === 'teenager' ? 'Teen Mode' : 'Adult Mode'}
+                    </span>
+                    <span className="text-xs text-white/60">
+                      (~{detectedAge}y)
+                    </span>
+                  </div>
+                </div>
+              )}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setIsSettingsOpen(true)}
+                className="text-white hover:bg-white/10 backdrop-blur-sm"
+              >
+                <Settings className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
 
-        {/* Voice Status */}
-        <div className="text-center max-w-md">
-          <p className="text-lg text-gray-700 font-medium">{getVoiceStatusText()}</p>
-          {!isSupported && (
-            <p className="text-sm text-red-600 mt-2">
-              Please use Chrome or Edge for voice recognition
-            </p>
-          )}
+        {/* Chat Area */}
+        <div className="flex-1 p-4 max-w-4xl mx-auto w-full">
+          <ConversationArea 
+            messages={messages}
+            isListening={isListening}
+            isProcessing={isProcessing || sendMessageMutation.isPending}
+            voiceStatusText={getVoiceStatusText()}
+            onVoiceToggle={toggleListening}
+            onClearConversation={() => clearConversationMutation.mutate()}
+            onToggleVoiceOutput={handleToggleVoiceOutput}
+            showVoiceVisualizer={isListening}
+            isSupported={isSupported}
+          />
         </div>
+
+        {/* Bottom Control Bar */}
+        <div className="p-4 bg-black/20 backdrop-blur-sm">
+          <div className="max-w-4xl mx-auto">
+            <div className="flex items-center justify-center space-x-4">
+              {/* Voice Control Button */}
+              <Button
+                onClick={toggleListening}
+                disabled={!isSupported || isProcessing || sendMessageMutation.isPending}
+                size="lg"
+                className={`${
+                  isListening 
+                    ? 'bg-red-500 hover:bg-red-600' 
+                    : 'bg-blue-500 hover:bg-blue-600'
+                } text-white px-8 py-4 text-lg font-medium backdrop-blur-sm`}
+              >
+                {isListening ? (
+                  <>
+                    <i className="fas fa-stop mr-2"></i>
+                    Stop Listening
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-microphone mr-2"></i>
+                    Start Speaking
+                  </>
+                )}
+              </Button>
+
+              {/* Stop Speaking Button - Only show when speaking */}
+              {isSpeaking && (
+                <Button
+                  onClick={stopSpeaking}
+                  variant="destructive"
+                  size="lg"
+                  className="bg-red-500 hover:bg-red-600 text-white px-6 py-4 backdrop-blur-sm"
+                >
+                  <i className="fas fa-square mr-2"></i>
+                  Stop Speaking
+                </Button>
+              )}
+            </div>
+
+            {/* Voice Status */}
+            <div className="text-center mt-3">
+              <p className="text-white/90 font-medium">{getVoiceStatusText()}</p>
+              {!isSupported && (
+                <p className="text-red-300 text-sm mt-1">
+                  Please use Chrome or Edge for voice recognition
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Hidden Face Detection Component */}
+      <div className="absolute top-0 left-0 opacity-0 pointer-events-none">
+        <FaceDetectionCamera 
+          onAgeGroupDetected={handleAgeDetected}
+          isEnabled={true}
+        />
       </div>
 
       {/* Settings Panel */}
