@@ -104,7 +104,7 @@ export function AvatarSection({ isListening, isProcessing, isSpeaking, status, o
         </video>
         
         {/* Subtle overlay to improve text readability */}
-        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="absolute inset-0 bg-black/5"></div>
       </div>
     );
   }

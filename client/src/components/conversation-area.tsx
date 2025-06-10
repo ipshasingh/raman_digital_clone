@@ -49,7 +49,7 @@ export function ConversationArea({
         <i className="fas fa-atom text-white text-xs"></i>
       </div>
       <div className="flex-1">
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-sm">
+        <div className="bg-white/85 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-sm border border-white/40">
           <div className="flex items-center space-x-1">
             <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
             <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
@@ -62,16 +62,16 @@ export function ConversationArea({
   );
 
   return (
-    <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-lg flex-1 flex flex-col min-h-0 max-h-[70vh]">
+    <div className="bg-white/70 backdrop-blur-sm rounded-2xl shadow-xl border border-white/30 flex-1 flex flex-col min-h-0 max-h-[70vh]">
       {/* Conversation Header */}
-      <div className="px-6 py-4 border-b border-gray-200/50">
+      <div className="px-6 py-4 border-b border-white/30">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">Conversation with Professor Raman</h3>
+          <h3 className="text-lg font-semibold text-gray-900 drop-shadow-sm">Conversation with Professor Raman</h3>
           <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm" onClick={onClearConversation} className="hover:bg-white/50">
+            <Button variant="ghost" size="sm" onClick={onClearConversation} className="hover:bg-white/40 text-gray-700">
               <Trash2 className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="hover:bg-white/50">
+            <Button variant="ghost" size="sm" className="hover:bg-white/40 text-gray-700">
               <Download className="h-4 w-4" />
             </Button>
           </div>
@@ -88,8 +88,8 @@ export function ConversationArea({
                 <i className="fas fa-atom text-white text-xs"></i>
               </div>
               <div className="flex-1">
-                <div className="bg-white/80 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-sm">
-                  <p className="text-gray-900 font-serif italic">
+                <div className="bg-white/85 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-sm border border-white/40">
+                  <p className="text-gray-900 font-serif italic drop-shadow-sm">
                     "Namaste! I am C.V. Raman. I am delighted to share my journey through the world of physics with you. 
                     Please feel free to ask me about my research on light scattering, the Raman Effect, or any aspect of scientific discovery that interests you."
                   </p>
@@ -112,12 +112,14 @@ export function ConversationArea({
               )}
               
               <div className={`flex-1 ${message.sender === 'user' ? 'max-w-md' : ''}`}>
-                <div className={`rounded-2xl px-4 py-3 shadow-sm ${
+                <div className={`rounded-2xl px-4 py-3 shadow-sm border ${
                   message.sender === 'user' 
-                    ? 'bg-[hsl(207,90%,54%)] text-white' 
-                    : 'bg-white/80 backdrop-blur-sm text-gray-900'
+                    ? 'bg-[hsl(207,90%,54%)] text-white border-white/20' 
+                    : 'bg-white/85 backdrop-blur-sm text-gray-900 border-white/40'
                 }`}>
-                  <p className={message.sender === 'ai' ? 'font-serif' : ''}>{message.content}</p>
+                  <p className={`${message.sender === 'ai' ? 'font-serif' : ''} ${
+                    message.sender === 'ai' ? 'drop-shadow-sm' : ''
+                  }`}>{message.content}</p>
                 </div>
                 <div className={`flex items-center mt-2 text-xs text-gray-500 ${message.sender === 'user' ? 'justify-end' : ''}`}>
                   {message.inputType === 'voice' ? (
