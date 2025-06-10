@@ -49,7 +49,7 @@ export function ConversationArea({
         <i className="fas fa-atom text-white text-xs"></i>
       </div>
       <div className="flex-1">
-        <div className="bg-gray-50 rounded-2xl px-4 py-3">
+        <div className="bg-white/80 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-sm">
           <div className="flex items-center space-x-1">
             <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
             <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
@@ -88,7 +88,7 @@ export function ConversationArea({
                 <i className="fas fa-atom text-white text-xs"></i>
               </div>
               <div className="flex-1">
-                <div className="bg-gray-50 rounded-2xl px-4 py-3">
+                <div className="bg-white/80 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-sm">
                   <p className="text-gray-900 font-serif italic">
                     "Namaste! I am C.V. Raman. I am delighted to share my journey through the world of physics with you. 
                     Please feel free to ask me about my research on light scattering, the Raman Effect, or any aspect of scientific discovery that interests you."
@@ -112,10 +112,10 @@ export function ConversationArea({
               )}
               
               <div className={`flex-1 ${message.sender === 'user' ? 'max-w-md' : ''}`}>
-                <div className={`rounded-2xl px-4 py-3 ${
+                <div className={`rounded-2xl px-4 py-3 shadow-sm ${
                   message.sender === 'user' 
                     ? 'bg-[hsl(207,90%,54%)] text-white' 
-                    : 'bg-gray-50 text-gray-900'
+                    : 'bg-white/80 backdrop-blur-sm text-gray-900'
                 }`}>
                   <p className={message.sender === 'ai' ? 'font-serif' : ''}>{message.content}</p>
                 </div>
@@ -145,44 +145,7 @@ export function ConversationArea({
         </div>
       </ScrollArea>
 
-      {/* Voice Controls */}
-      <div className="px-6 py-4 border-t border-gray-200">
-        <div className="flex items-center justify-center space-x-4">
-          {/* Voice Visualizer */}
-          {showVoiceVisualizer && <VoiceVisualizer />}
 
-          {/* Main Mic Button */}
-          <Button
-            size="lg"
-            className={`w-16 h-16 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-200 ${
-              isListening 
-                ? 'bg-red-500 hover:bg-red-600' 
-                : 'bg-gradient-to-r from-[hsl(207,90%,54%)] to-blue-600 hover:from-blue-600 hover:to-blue-700'
-            }`}
-            onClick={onVoiceToggle}
-          >
-            {isListening && (
-              <div className="absolute inset-0 rounded-full bg-white opacity-20 animate-pulse" />
-            )}
-            <i className={`fas ${isListening ? 'fa-stop' : 'fa-microphone'} text-white text-xl`}></i>
-          </Button>
-
-          {/* Voice Output Control */}
-          <Button 
-            variant="ghost"
-            size="lg"
-            className="p-3 rounded-full hover:bg-gray-100"
-            onClick={onToggleVoiceOutput}
-          >
-            <Volume2 className="h-6 w-6" />
-          </Button>
-        </div>
-        
-        {/* Status Text */}
-        <div className="text-center mt-3">
-          <p className="text-sm text-gray-600">{voiceStatusText}</p>
-        </div>
-      </div>
     </div>
   );
 }
