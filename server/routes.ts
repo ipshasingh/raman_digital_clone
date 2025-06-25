@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { generateCVRamanResponse } from "./openai";
 import { generateCVRamanVoice, ElevenLabsVoiceSynthesis } from "./voice-synthesis";
 import { setupCVRamanVoice, testCVRamanVoice } from "./voice-setup";
+import { WordDocumentGenerator } from "./word-generator";
 import multer from "multer";
 import { insertConversationSchema, insertMessageSchema } from "@shared/schema";
 import { z } from "zod";
@@ -248,6 +249,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error clearing conversation:", error);
       res.status(500).json({ error: "Failed to clear conversation" });
+    }
+  });
+
+  // Download project report as Word document
+  app.get("/api/download/report", async (req, res) => {
+    try {
+      const wordGenerator = new WordDocumentGenerator();
+      const documentBuffer = await wordGenerator.generateWordDocument();
+      
+      const fileName = `CV_Raman_Voice_Bot_Report_${new Date().toISOString().split('T')[0]}.docx`;
+      
+      res.set({
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'Content-Disposition': `attachment; filename="${fileName}"`,
+        'Content-Length': documentBuffer.length,
+      });
+      
+      res.send(documentBuffer);
+    } catch (error) {
+      console.error("Error generating Word document:", error);
+      res.status(500).json({ error: "Failed to generate report document" });
     }
   });
 
