@@ -255,8 +255,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Download project report as Word document
   app.get("/api/download/report", async (req, res) => {
     try {
-      const wordGenerator = new WordDocumentGenerator();
-      const documentBuffer = await wordGenerator.generateWordDocument();
+      const { SimpleWordGenerator } = await import('./simple-word-generator');
+      const wordGenerator = new SimpleWordGenerator();
+      const documentBuffer = await wordGenerator.generateReport();
       
       const fileName = `CV_Raman_Voice_Bot_Report_${new Date().toISOString().split('T')[0]}.docx`;
       
