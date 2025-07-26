@@ -1,10 +1,17 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import express from "express";
+import path from "path";
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import { storage } from "./storage";
 import { generateCVRamanResponse } from "./openai";
 import { generateCVRamanVoice, ElevenLabsVoiceSynthesis } from "./voice-synthesis";
 import { setupCVRamanVoice, testCVRamanVoice } from "./voice-setup";
 import { WordDocumentGenerator } from "./word-generator";
+import { heygenService } from "./heygen-api";
 import multer from "multer";
 import { insertConversationSchema, insertMessageSchema } from "@shared/schema";
 import { z } from "zod";
@@ -33,6 +40,9 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // Serve attached assets statically
+  app.use('/attached_assets', express.static(path.join(__dirname, '../attached_assets')));
   
   // Create or get conversation
   app.post("/api/conversations", async (req, res) => {
@@ -229,6 +239,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating voice:", error);
       res.status(500).json({ error: "Failed to generate voice audio" });
+    }
+  });
+
+  // Generate HeyGen avatar video with lip-sync
+  app.post("/api/avatar/generate-video", async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      // First generate the audio
+      const audioBuffer = await generateCVRamanVoice(text);
+      
+      // Then generate the HeyGen video with lip-sync
+      const videoUrl = await heygenService.generateAndWaitForVideo(audioBuffer, text);
+      
+      if (!videoUrl) {
+        // Fallback to audio-only response if video generation fails
+        res.set({
+          'Content-Type': 'audio/mpeg',
+          'Content-Length': audioBuffer.length,
+        });
+        return res.send(audioBuffer);
+      }
+
+      res.json({
+        success: true,
+        videoUrl: videoUrl,
+        audioBuffer: audioBuffer.toString('base64'), // Include audio as base64 for backup
+        message: "Avatar video generated successfully"
+      });
+    } catch (error) {
+      console.error("Error generating avatar video:", error);
+      res.status(500).json({ error: "Failed to generate avatar video" });
+    }
+  });
+
+  // Check HeyGen video generation status
+  app.get("/api/avatar/status/:videoId", async (req, res) => {
+    try {
+      const { videoId } = req.params;
+      const status = await heygenService.getVideoStatus(videoId);
+      
+      if (!status) {
+        return res.status(404).json({ error: "Video not found" });
+      }
+
+      res.json(status);
+    } catch (error) {
+      console.error("Error checking video status:", error);
+      res.status(500).json({ error: "Failed to check video status" });
+    }
+  });
+
+  // Initialize HeyGen avatar (one-time setup)
+  app.post("/api/avatar/setup", async (req, res) => {
+    try {
+      const avatarId = await heygenService.createAvatarFromImage();
+      
+      if (!avatarId) {
+        return res.status(500).json({ error: "Failed to create avatar from image" });
+      }
+
+      res.json({
+        success: true,
+        avatarId: avatarId,
+        message: "Avatar created successfully"
+      });
+    } catch (error) {
+      console.error("Error setting up avatar:", error);
+      res.status(500).json({ error: "Failed to setup avatar" });
     }
   });
 

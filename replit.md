@@ -19,6 +19,7 @@ This is a full-stack web application that creates an interactive voice-enabled A
 - **Framework**: Express.js for REST API endpoints
 - **AI Integration**: Google Gemini AI for conversation generation
 - **Voice Synthesis**: ElevenLabs API for realistic voice cloning
+- **Avatar Generation**: HeyGen API for lip-synced video avatars
 - **File Upload**: Multer for audio file handling
 - **Development**: TSX for TypeScript execution
 
@@ -27,7 +28,8 @@ This is a full-stack web application that creates an interactive voice-enabled A
 2. **Face Detection**: Optional TensorFlow.js BlazeFace model for age group detection
 3. **AI Processing**: User messages sent to Gemini AI with C.V. Raman persona
 4. **Voice Synthesis**: AI responses converted to speech via ElevenLabs API
-5. **Avatar Display**: Dynamic video states (idle, listening, speaking) based on interaction
+5. **Avatar Generation**: HeyGen creates lip-synced videos using C.V. Raman's image
+6. **Avatar Display**: Dynamic lip-synced videos or fallback to static avatar based on interaction
 
 ## Key Components
 

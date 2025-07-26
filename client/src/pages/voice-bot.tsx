@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AvatarSection } from "@/components/avatar-section";
+import { HeyGenAvatar } from "@/components/heygen-avatar";
 import { ConversationArea } from "@/components/conversation-area";
 import { SettingsPanel } from "@/components/settings-panel";
 import { FaceDetectionCamera } from "@/components/face-detection-camera";
@@ -34,6 +35,8 @@ export default function VoiceBot() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [detectedAgeGroup, setDetectedAgeGroup] = useState<'child' | 'teenager' | 'adult' | null>(null);
   const [detectedAge, setDetectedAge] = useState<number | null>(null);
+  const [currentAIResponse, setCurrentAIResponse] = useState<string>('');
+  const [useHeyGenAvatar, setUseHeyGenAvatar] = useState(true);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -107,14 +110,23 @@ export default function VoiceBot() {
         queryKey: ['/api/conversations', sessionId, 'messages'],
       });
       
+      // Set current AI response for HeyGen avatar
+      setCurrentAIResponse(data.aiMessage.content);
+      
       // Auto-play AI response if enabled
       if (settings.autoPlay && data.aiMessage.content) {
-        speak(data.aiMessage.content, {
-          rate: settings.speechRate,
-          pitch: settings.voicePitch,
-          language: settings.voiceAccent,
-          useAIVoice: true,
-        });
+        if (useHeyGenAvatar) {
+          // HeyGen avatar will handle the speech synthesis
+          // The HeyGenAvatar component will detect the response change and generate video
+        } else {
+          // Fall back to regular speech synthesis
+          speak(data.aiMessage.content, {
+            rate: settings.speechRate,
+            pitch: settings.voicePitch,
+            language: settings.voiceAccent,
+            useAIVoice: true,
+          });
+        }
       }
     },
     onError: () => {
@@ -178,18 +190,8 @@ export default function VoiceBot() {
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Background Avatar Video */}
-      <div className="absolute inset-0 z-0">
-        <AvatarSection 
-          isListening={isListening}
-          isProcessing={isProcessing || sendMessageMutation.isPending}
-          isSpeaking={isSpeaking}
-          status={getAvatarStatus()}
-          onStopSpeaking={stopSpeaking}
-          detectedAgeGroup={detectedAgeGroup}
-          detectedAge={detectedAge}
-          isBackground={true}
-        />
+      {/* Background */}
+      <div className="absolute inset-0 z-0 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950">
       </div>
 
       {/* Overlay Content */}
@@ -232,8 +234,49 @@ export default function VoiceBot() {
           </div>
         </div>
 
-        {/* Spacer to push chat to bottom */}
-        <div className="flex-1"></div>
+        {/* Central Avatar Display */}
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            {useHeyGenAvatar ? (
+              <HeyGenAvatar
+                isListening={isListening}
+                isProcessing={isProcessing || sendMessageMutation.isPending}
+                isSpeaking={isSpeaking}
+                status={getAvatarStatus()}
+                onStopSpeaking={() => {
+                  stopSpeaking();
+                  setCurrentAIResponse('');
+                }}
+                detectedAgeGroup={detectedAgeGroup}
+                detectedAge={detectedAge}
+                currentAIResponse={currentAIResponse}
+              />
+            ) : (
+              <AvatarSection 
+                isListening={isListening}
+                isProcessing={isProcessing || sendMessageMutation.isPending}
+                isSpeaking={isSpeaking}
+                status={getAvatarStatus()}
+                onStopSpeaking={stopSpeaking}
+                detectedAgeGroup={detectedAgeGroup}
+                detectedAge={detectedAge}
+                isBackground={false}
+              />
+            )}
+            
+            {/* Avatar Toggle */}
+            <div className="mt-4">
+              <Button
+                onClick={() => setUseHeyGenAvatar(!useHeyGenAvatar)}
+                variant="outline"
+                size="sm"
+                className="bg-white/80 backdrop-blur-sm"
+              >
+                {useHeyGenAvatar ? 'Switch to Basic Avatar' : 'Switch to AI Avatar'}
+              </Button>
+            </div>
+          </div>
+        </div>
 
         {/* Chat Area - Bottom positioned */}
         <div className="p-4 max-w-4xl mx-auto w-full">
