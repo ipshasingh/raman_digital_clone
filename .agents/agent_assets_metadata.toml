@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "4DWK1W3N3RQKUppi6wX3F"
+uri = "file://C.V. Raman Voice Bot - Project Synopsis.md"
+type = "text"
+title = "C.V. Raman Voice Bot - Project Synopsis"
